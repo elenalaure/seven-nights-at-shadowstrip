@@ -1098,6 +1098,12 @@ window.AnimatronicManager = (function () {
 
     const list = specs.map((spec) => {
       const built = spec.builder();
+      built.root.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
       const wp = map.waypoints[spec.startWp];
       built.root.position.set(wp.x, 0, wp.z);
       scene.add(built.root);
@@ -1249,14 +1255,15 @@ window.AnimatronicManager = (function () {
           while (diff < -Math.PI) diff += Math.PI * 2;
           a.mesh.rotation.y += diff * Math.min(1, dt * 8);
 
-          // Animation mécanique 3D articulée (jambes, bras, tête, mâchoire)
+          // Animation mécanique 3D articulée + tics de tête typiques FNAF
           a.animPhase += dt * moveSpeed * 2.5;
           const swing = Math.sin(a.animPhase) * 0.44;
           a.parts.leftLeg.rotation.x = swing;
           a.parts.rightLeg.rotation.x = -swing;
           a.parts.leftArm.rotation.x = -swing * 0.65 - (a.state === 'chase' ? 0.72 : 0.12);
           a.parts.rightArm.rotation.x = swing * 0.65 - (a.state === 'chase' ? 0.72 : 0.12);
-          a.parts.headGroup.rotation.z = Math.sin(a.animPhase * 0.5) * 0.08;
+          const twitch = Math.random() < 0.018 ? (Math.random() - 0.5) * 0.45 : 0;
+          a.parts.headGroup.rotation.z = Math.sin(a.animPhase * 0.5) * 0.08 + twitch;
           a.parts.jaw.rotation.x = a.state === 'chase' ? 0.28 + Math.abs(Math.sin(a.animPhase)) * 0.22 : 0.05;
 
           a.stepTimer -= dt;
@@ -1279,5 +1286,41 @@ window.AnimatronicManager = (function () {
     return { list, alertSound, update, dispose };
   }
 
-  return { createAll };
+  // Vitrine 3D temps réel sur la scène pour l'écran titre (façon FNAF 1 !)
+  function createTitleShowcase(scene) {
+    const grp = new THREE.Group();
+    const s = buildShadowstrip();
+    s.root.position.set(0, 0.7, -14.8);
+    grp.add(s.root);
+
+    const j = buildJazzy();
+    j.root.position.set(-2.3, 0.7, -15.4);
+    j.root.rotation.y = 0.25;
+    grp.add(j.root);
+
+    const b = buildBuddy();
+    b.root.position.set(2.3, 0.7, -15.4);
+    b.root.rotation.y = -0.25;
+    grp.add(b.root);
+
+    const g = buildGravy();
+    g.root.position.set(4.1, 0.7, -16.0);
+    g.root.rotation.y = -0.45;
+    grp.add(g.root);
+
+    scene.add(grp);
+    return {
+      group: grp,
+      update(time) {
+        const twitch = Math.sin(time * 37) > 0.96 ? (Math.random() - 0.5) * 0.35 : 0;
+        s.parts.headGroup.rotation.z = Math.sin(time * 1.2) * 0.06 + twitch;
+        s.parts.jaw.rotation.x = 0.08 + Math.abs(Math.sin(time * 1.8)) * 0.1;
+        j.parts.headGroup.rotation.y = Math.sin(time * 0.9) * 0.18;
+        b.parts.headGroup.rotation.z = Math.cos(time * 1.1) * 0.1;
+        g.parts.headGroup.rotation.y = Math.sin(time * 0.7 + 1) * 0.2;
+      }
+    };
+  }
+
+  return { createAll, createTitleShowcase };
 })();

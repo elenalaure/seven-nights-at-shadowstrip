@@ -670,6 +670,12 @@ html, body {
   background: radial-gradient(circle at center, rgba(16, 10, 14, 0.82), rgba(2, 2, 4, 0.98));
 }
 
+.screen.title-transparent {
+  background: radial-gradient(circle at center, rgba(6, 5, 10, 0.25), rgba(2, 2, 5, 0.82));
+  align-items: flex-end;
+  padding-bottom: 28px;
+}
+
 .title-showcase {
   position: absolute;
   inset: 0;

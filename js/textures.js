@@ -1,4 +1,4 @@
-// Générateur de textures procédurales pour Seven Nights at Shadowstrip
+// Générateur de textures haute qualité + bump maps façon FNAF
 window.TextureFactory = (function () {
   function makeCanvas(w, h) {
     const c = document.createElement('canvas');
@@ -8,47 +8,88 @@ window.TextureFactory = (function () {
   }
 
   function createCheckerFloor() {
-    const c = makeCanvas(256, 256);
+    const c = makeCanvas(512, 512);
     const g = c.getContext('2d');
-    const size = 64;
+    const size = 128;
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 4; x++) {
         const isLight = (x + y) % 2 === 0;
-        g.fillStyle = isLight ? '#c8c3b8' : '#18181d';
+        g.fillStyle = isLight ? '#bfb9ac' : '#141418';
         g.fillRect(x * size, y * size, size, size);
-        g.fillStyle = isLight ? 'rgba(40,35,28,0.12)' : 'rgba(255,255,255,0.03)';
-        g.fillRect(x * size + 4, y * size + 4, size - 8, size - 8);
+        // Joints de carrelage sombres
+        g.strokeStyle = '#09090c';
+        g.lineWidth = 4;
+        g.strokeRect(x * size, y * size, size, size);
+        // Usure & salissures
+        g.fillStyle = isLight ? 'rgba(35,30,22,0.14)' : 'rgba(255,255,255,0.03)';
+        g.fillRect(x * size + 8, y * size + 8, size - 16, size - 16);
       }
+    }
+    // Rayures et taches de crasse sur le sol
+    for (let i = 0; i < 400; i++) {
+      g.fillStyle = 'rgba(0,0,0,0.12)';
+      g.fillRect(Math.random() * 512, Math.random() * 512, 4 + Math.random() * 16, 2 + Math.random() * 6);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(16, 16);
+    tex.repeat.set(14, 14);
+    return tex;
+  }
+
+  function createTileBump() {
+    const c = makeCanvas(256, 256);
+    const g = c.getContext('2d');
+    g.fillStyle = '#c8c8c8';
+    g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#303030';
+    g.lineWidth = 6;
+    for (let i = 0; i <= 256; i += 64) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
+      g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(14, 14);
     return tex;
   }
 
   function createPizzeriaWall() {
-    const c = makeCanvas(256, 256);
+    const c = makeCanvas(512, 512);
     const g = c.getContext('2d');
-    g.fillStyle = '#333138';
-    g.fillRect(0, 0, 256, 136);
-    g.fillStyle = '#201e24';
-    g.fillRect(0, 168, 256, 88);
-    g.fillStyle = '#8b1e2d';
-    g.fillRect(0, 132, 256, 8);
-    g.fillRect(0, 164, 256, 8);
 
-    const sq = 16;
+    // Haut du mur gris-mauve sombre vieilli
+    const grad = g.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, '#221f28');
+    grad.addColorStop(0.5, '#35323d');
+    grad.addColorStop(1, '#18161d');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 512, 512);
+
+    // Frise centrale rouge + damier noir & blanc typique FNAF 1
+    g.fillStyle = '#7e1624';
+    g.fillRect(0, 256, 512, 16);
+    g.fillRect(0, 320, 512, 16);
+
+    const sq = 32;
     for (let row = 0; row < 2; row++) {
       for (let col = 0; col < 16; col++) {
-        g.fillStyle = (row + col) % 2 === 0 ? '#dcd7cc' : '#15151a';
-        g.fillRect(col * sq, 140 + row * 12, sq, 12);
+        g.fillStyle = (row + col) % 2 === 0 ? '#d8d2c5' : '#121216';
+        g.fillRect(col * sq, 272 + row * 24, sq, 24);
       }
     }
-    g.fillStyle = 'rgba(0,0,0,0.18)';
-    for (let i = 0; i < 40; i++) {
-      g.fillRect(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 14, 3 + Math.random() * 10);
+
+    // Plinthe sombre en bas du mur
+    g.fillStyle = '#100f14';
+    g.fillRect(0, 476, 512, 36);
+
+    // Traces d'humidité et salissures
+    for (let i = 0; i < 180; i++) {
+      g.fillStyle = 'rgba(0,0,0,0.16)';
+      g.fillRect(Math.random() * 512, Math.random() * 512, 8 + Math.random() * 24, 4 + Math.random() * 18);
     }
+
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
@@ -59,9 +100,9 @@ window.TextureFactory = (function () {
   function createCeiling() {
     const c = makeCanvas(256, 256);
     const g = c.getContext('2d');
-    g.fillStyle = '#141318';
+    g.fillStyle = '#100f14';
     g.fillRect(0, 0, 256, 256);
-    g.strokeStyle = '#26242d';
+    g.strokeStyle = '#222029';
     g.lineWidth = 4;
     for (let i = 0; i <= 256; i += 64) {
       g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
@@ -77,12 +118,12 @@ window.TextureFactory = (function () {
   function createWood() {
     const c = makeCanvas(256, 256);
     const g = c.getContext('2d');
-    g.fillStyle = '#4a2c1a';
+    g.fillStyle = '#472816';
     g.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 256; y += 32) {
-      g.fillStyle = y % 64 === 0 ? 'rgba(0,0,0,0.14)' : 'rgba(255,210,160,0.05)';
+      g.fillStyle = y % 64 === 0 ? 'rgba(0,0,0,0.18)' : 'rgba(255,210,160,0.05)';
       g.fillRect(0, y, 256, 30);
-      g.fillStyle = '#2b170c';
+      g.fillStyle = '#241208';
       g.fillRect(0, y + 30, 256, 2);
     }
     const tex = new THREE.CanvasTexture(c);
@@ -91,53 +132,29 @@ window.TextureFactory = (function () {
     return tex;
   }
 
-  // Texture peluche tigrée orange & rayures marron pour Shadowstrip
-  function createTabbyFur() {
-    const c = makeCanvas(256, 256);
-    const g = c.getContext('2d');
-    g.fillStyle = '#d49543';
-    g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#5e3819';
-    for (let y = 14; y < 256; y += 34) {
-      g.beginPath();
-      g.moveTo(0, y);
-      g.quadraticCurveTo(64, y + 10, 128, y - 4);
-      g.quadraticCurveTo(192, y + 12, 256, y);
-      g.lineTo(256, y + 12);
-      g.quadraticCurveTo(192, y + 22, 128, y + 8);
-      g.quadraticCurveTo(64, y + 20, 0, y + 12);
-      g.closePath();
-      g.fill();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    return tex;
-  }
-
-  // Texture tablier blanc taché de Gravy (rouge + jaune comme sur le dessin)
   function createGravyApron() {
     const c = makeCanvas(256, 256);
     const g = c.getContext('2d');
-    g.fillStyle = '#d6d9dc';
+    g.fillStyle = '#d4d6d8';
     g.fillRect(0, 0, 256, 256);
-    // Taches jaunes (moutarde/gras)
-    g.fillStyle = 'rgba(218, 195, 58, 0.72)';
-    g.beginPath(); g.arc(165, 70, 24, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(110, 190, 18, 0, Math.PI * 2); g.fill();
-    // Taches rouges (sauce tomate / sang)
-    g.fillStyle = 'rgba(195, 24, 34, 0.85)';
-    g.beginPath(); g.arc(88, 145, 26, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(108, 162, 12, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(70, 130, 10, 0, Math.PI * 2); g.fill();
-    // Rayures rouges
-    g.strokeStyle = 'rgba(180, 20, 30, 0.8)';
-    g.lineWidth = 5;
-    g.beginPath(); g.moveTo(150, 160); g.lineTo(175, 205); g.stroke();
+    // Salissures grises
+    for (let i = 0; i < 300; i++) {
+      g.fillStyle = 'rgba(40,35,30,0.1)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 10, 8);
+    }
+    // Taches jaunes moutarde
+    g.fillStyle = 'rgba(218, 192, 48, 0.78)';
+    g.beginPath(); g.arc(170, 68, 24, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(112, 195, 18, 0, Math.PI * 2); g.fill();
+    // Éclaboussures rouges
+    g.fillStyle = 'rgba(182, 18, 28, 0.88)';
+    g.beginPath(); g.arc(88, 148, 26, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(112, 166, 12, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(68, 132, 10, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(165, 160, 14, 0, Math.PI * 2); g.fill();
     return new THREE.CanvasTexture(c);
   }
 
-  // Médaille os "BUDDY"
   function createBuddyTag() {
     const c = makeCanvas(128, 64);
     const g = c.getContext('2d');
@@ -153,7 +170,6 @@ window.TextureFactory = (function () {
     return new THREE.CanvasTexture(c);
   }
 
-  // Dossier "TOP SECRET"
   function createTopSecretFolder() {
     const c = makeCanvas(256, 192);
     const g = c.getContext('2d');
@@ -162,7 +178,6 @@ window.TextureFactory = (function () {
     g.strokeStyle = '#8d6e3f';
     g.lineWidth = 6;
     g.strokeRect(6, 6, 244, 180);
-
     g.save();
     g.translate(128, 96);
     g.rotate(-0.18);
@@ -177,7 +192,6 @@ window.TextureFactory = (function () {
     return new THREE.CanvasTexture(c);
   }
 
-  // Écran borne de sauvegarde
   function createSaveScreen() {
     const c = makeCanvas(128, 128);
     const g = c.getContext('2d');
@@ -193,41 +207,6 @@ window.TextureFactory = (function () {
     g.font = 'bold 14px Courier New';
     g.fillStyle = '#9ef0d0';
     g.fillText('POINT [E]', 64, 88);
-    return new THREE.CanvasTexture(c);
-  }
-
-  function createPoster(name, role, bg, accent) {
-    const c = makeCanvas(256, 340);
-    const g = c.getContext('2d');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, 256, 340);
-    g.strokeStyle = accent;
-    g.lineWidth = 8;
-    g.strokeRect(10, 10, 236, 320);
-
-    g.fillStyle = accent;
-    g.beginPath();
-    g.arc(128, 155, 58, 0, Math.PI * 2);
-    g.fill();
-
-    g.fillStyle = '#09090d';
-    g.beginPath();
-    g.arc(106, 146, 11, 0, Math.PI * 2);
-    g.arc(150, 146, 11, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#fff';
-    g.fillRect(104, 144, 4, 4);
-    g.fillRect(148, 144, 4, 4);
-
-    g.fillStyle = '#ffffff';
-    g.font = 'bold 24px Courier New';
-    g.textAlign = 'center';
-    g.fillText(name, 128, 56);
-
-    g.fillStyle = accent;
-    g.font = 'bold 18px Courier New';
-    g.fillText(role, 128, 286);
-
     return new THREE.CanvasTexture(c);
   }
 
@@ -250,15 +229,14 @@ window.TextureFactory = (function () {
 
   return {
     createCheckerFloor,
+    createTileBump,
     createPizzeriaWall,
     createCeiling,
     createWood,
-    createTabbyFur,
     createGravyApron,
     createBuddyTag,
     createTopSecretFolder,
     createSaveScreen,
-    createPoster,
     createArcadeScreen
   };
 })();

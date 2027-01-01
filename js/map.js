@@ -16,8 +16,10 @@ window.PizzeriaMap = (function () {
 
     const floorMat = new THREE.MeshStandardMaterial({
       map: TextureFactory.createCheckerFloor(),
-      roughness: 0.72,
-      metalness: 0.08
+      bumpMap: TextureFactory.createTileBump(),
+      bumpScale: 0.015,
+      roughness: 0.42,
+      metalness: 0.14
     });
     const wallTex = TextureFactory.createPizzeriaWall();
     const ceilMat = new THREE.MeshStandardMaterial({
@@ -34,9 +36,10 @@ window.PizzeriaMap = (function () {
       metalness: 0.7
     });
 
-    // Sol et plafond
+    // Sol et plafond (reçoivent les ombres temps réel)
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(42, 38), floorMat);
     floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
     scene.add(floor);
 
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(42, 38), ceilMat);
@@ -65,6 +68,8 @@ window.PizzeriaMap = (function () {
 
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, WALL_H, d), mat);
       mesh.position.set(cx, WALL_H / 2, cz);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
       scene.add(mesh);
 
       colliders.push({
@@ -442,8 +447,50 @@ window.PizzeriaMap = (function () {
       }
     ];
 
-    // === ÉCLAIRAGE D'AMBIANCE ===
-    scene.add(new THREE.AmbientLight(0x22293d, 0.55));
+    // === ÉCLAIRAGE D'AMBIANCE HORREUR FNAF + PARTICULES DE POUSSIÈRE ===
+    scene.add(new THREE.AmbientLight(0x131724, 0.34));
+
+    // Poussière flottant dans l'air de la pizzeria abandonnée
+    const dustCount = 240;
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPositions[i * 3] = (Math.random() - 0.5) * 38;
+      dustPositions[i * 3 + 1] = 0.4 + Math.random() * 3.4;
+      dustPositions[i * 3 + 2] = (Math.random() - 0.5) * 34;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+    const dustPoints = new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({ color: 0xffe8c2, size: 0.045, transparent: true, opacity: 0.35 })
+    );
+    scene.add(dustPoints);
+
+    // Étoiles de fête suspendues au plafond (style FNAF 1 !)
+    const starMat = new THREE.MeshStandardMaterial({ color: 0xffc83d, roughness: 0.4, metalness: 0.3 });
+    const stringMat = new THREE.MeshBasicMaterial({ color: 0x444444 });
+    [[-3, -8], [3, -8], [0, -5], [-6, -1], [6, -1], [0, 3]].forEach(([sx, sz]) => {
+      const len = 0.65 + Math.random() * 0.45;
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, len, 4), stringMat);
+      str.position.set(sx, WALL_H - len / 2, sz);
+      scene.add(str);
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), starMat);
+      star.scale.set(1, 1, 0.25);
+      star.position.set(sx, WALL_H - len - 0.14, sz);
+      scene.add(star);
+    });
+
+    // Boîtiers de caméras CCTV montés aux murs avec LED rouge clignotante
+    const camLedMat = new THREE.MeshBasicMaterial({ color: 0xff1e2b });
+    securityCameras.forEach((sc) => {
+      const cBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.32), darkMetalMat);
+      cBox.position.copy(sc.pos);
+      cBox.lookAt(sc.lookAt);
+      scene.add(cBox);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), camLedMat);
+      led.position.set(sc.pos.x, sc.pos.y - 0.06, sc.pos.z);
+      scene.add(led);
+    });
 
     function addCeilingLight(x, z, color, intensity, distance, flicker) {
       const pl = new THREE.PointLight(color, intensity, distance, 1.5);

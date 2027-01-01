@@ -58,10 +58,19 @@
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
   container.appendChild(renderer.domElement);
 
-  // Lampe torche d'Amaya
-  const flashlight = new THREE.SpotLight(0xfff4d6, 3.0, 24, Math.PI / 5.0, 0.45, 1.25);
+  // Lampe torche d'Amaya avec vraies ombres temps réel
+  const flashlight = new THREE.SpotLight(0xfff4d6, 3.4, 25, Math.PI / 4.8, 0.45, 1.2);
+  flashlight.castShadow = true;
+  flashlight.shadow.mapSize.width = 512;
+  flashlight.shadow.mapSize.height = 512;
+  flashlight.shadow.camera.near = 0.3;
+  flashlight.shadow.camera.far = 26;
   const flashlightTarget = new THREE.Object3D();
   flashlightTarget.position.set(0, 0, -1);
   playerCamera.add(flashlight);
@@ -80,6 +89,7 @@
   scene.add(cctvCamera);
 
   const map = PizzeriaMap.build(scene);
+  const titleShowcase = AnimatronicManager.createTitleShowcase(scene);
 
   // === ÉTAT DU JEU ===
   let selectedNight = 1;
@@ -400,6 +410,7 @@
   }
 
   function startNight(night, saveData) {
+    titleShowcase.group.visible = false;
     SoundEngine.startAmbience();
     SoundEngine.setAmbienceVolume(0.08);
     resetLevel(night, saveData || null);
@@ -520,6 +531,7 @@
   });
 
   function goToMenu() {
+    titleShowcase.group.visible = true;
     gameState = 'title';
     camsOpen = false;
     mapOpen = false;
@@ -775,11 +787,12 @@
       if (dossierPopupTimer <= 0) dossierPopup.classList.add('hidden');
     }
 
-    // Menu Titre
+    // Menu Titre 3D FNAF (les 4 vrais animatroniques 3D sur la scène)
     if (gameState === 'title') {
-      playerCamera.position.set(Math.sin(elapsedSec * 0.25) * 3.5, 2.2, -5.5 + Math.cos(elapsedSec * 0.2) * 1.5);
-      playerCamera.lookAt(0, 1.5, -15.5);
-      flashlight.intensity = 1.4;
+      titleShowcase.update(elapsedSec);
+      playerCamera.position.set(Math.sin(elapsedSec * 0.25) * 1.6, 2.35, -9.8 + Math.cos(elapsedSec * 0.2) * 0.5);
+      playerCamera.lookAt(0, 2.15, -15.0);
+      flashlight.intensity = Math.sin(elapsedSec * 19) > 0.92 ? 0.6 : 2.6;
       renderer.render(scene, playerCamera);
       return;
     }
