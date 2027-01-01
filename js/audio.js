@@ -220,6 +220,23 @@ window.SoundEngine = (function () {
     });
   }
 
+  function playLocker() {
+    const c = ensureContext();
+    if (!c) return;
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(88, now + 0.18);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.22);
+  }
+
   function playHeartbeat(intensity, dt) {
     if (intensity <= 0.05) {
       heartbeatTimer = 0;
@@ -321,6 +338,7 @@ window.SoundEngine = (function () {
     playJazzySax,
     playDossierPickup,
     playSavePoint,
+    playLocker,
     playHeartbeat,
     playJumpscare,
     playSixAM

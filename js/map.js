@@ -1,4 +1,5 @@
-// Construction de la pizzeria 3D — Seven Nights at Shadowstrip
+// Construction de la pizzeria 3D — Seven Nights at Shadowstrip V2
+// Inclut : 6 salles, 5 dossiers Top Secret, 4 points de sauvegarde, 5 cachettes, 6 caméras CCTV !
 window.PizzeriaMap = (function () {
   const WALL_H = 4.2;
   const WALL_T = 0.5;
@@ -8,6 +9,7 @@ window.PizzeriaMap = (function () {
     const walls2D = [];
     const dossiers = [];
     const savePoints = [];
+    const lockers = [];
     const flickeringLights = [];
     let exitTerminal = null;
     let fanBladeGroup = null;
@@ -109,7 +111,7 @@ window.PizzeriaMap = (function () {
     addWall(6, 8, 6, 18);
     addWall(-2.7, 8, 2.7, 8);
 
-    // === SCÈNE DE JAZZY (Nord-Centre) ===
+    // === SCÈNE DE JAZZY ===
     const stage = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.7, 4.2), woodMat);
     stage.position.set(0, 0.35, -15.6);
     scene.add(stage);
@@ -147,7 +149,7 @@ window.PizzeriaMap = (function () {
       addBoxCollider(tx, tz, 3.3, 1.7);
     });
 
-    // === BUREAU D'ENTRÉE (Terminal de sortie + Ventilateur) ===
+    // === BUREAU D'ENTRÉE ===
     const desk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 1.3), darkMetalMat);
     desk.position.set(0, 0.45, 14.8);
     scene.add(desk);
@@ -175,14 +177,10 @@ window.PizzeriaMap = (function () {
         const led = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), ledMat);
         led.position.set(0, 1.56, 14.8);
         scene.add(led);
-        exitTerminal = {
-          position: new THREE.Vector3(0, 1.1, 14.1),
-          ledMat
-        };
+        exitTerminal = { position: new THREE.Vector3(0, 1.1, 14.1), ledMat };
       }
     });
 
-    // Ventilateur
     const fanBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.08, 10), darkMetalMat);
     fanBase.position.set(1.45, 0.94, 14.55);
     scene.add(fanBase);
@@ -235,39 +233,26 @@ window.PizzeriaMap = (function () {
     ember.position.set(14.5, 1.15, -11.29);
     scene.add(ember);
 
-    // === POSTERS DES 4 PERSONNAGES ===
-    const p1 = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 2.0),
-      new THREE.MeshStandardMaterial({ map: TextureFactory.createPoster('SHADOWSTRIP', 'LE CHASSEUR', '#201018', '#e6a145') })
-    );
-    p1.position.set(0, 2.2, 8.28);
-    scene.add(p1);
+    // === POSTERS MURAUX AVEC LES VRAIS RENDUS FNAF ===
+    const texLoader = new THREE.TextureLoader();
+    const posterConfigs = [
+      { url: 'assets/shadowstrip.jpg', x: 0, y: 2.2, z: 8.28, ry: 0 },
+      { url: 'assets/jazzy.jpg', x: -9.72, y: 2.2, z: -5.0, ry: Math.PI / 2 },
+      { url: 'assets/gravy.jpg', x: 9.72, y: 2.2, z: -1.0, ry: -Math.PI / 2 },
+      { url: 'assets/buddy.jpg', x: -10.28, y: 2.2, z: 6.0, ry: -Math.PI / 2 }
+    ];
+    posterConfigs.forEach((pc) => {
+      const pTex = texLoader.load(pc.url);
+      const pMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.45, 2.05),
+        new THREE.MeshStandardMaterial({ map: pTex, roughness: 0.7 })
+      );
+      pMesh.position.set(pc.x, pc.y, pc.z);
+      pMesh.rotation.y = pc.ry;
+      scene.add(pMesh);
+    });
 
-    const p2 = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 2.0),
-      new THREE.MeshStandardMaterial({ map: TextureFactory.createPoster('JAZZY', 'LE MUSICIEN', '#101424', '#4cc9f0') })
-    );
-    p2.position.set(-9.72, 2.2, -5.0);
-    p2.rotation.y = Math.PI / 2;
-    scene.add(p2);
-
-    const p3 = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 2.0),
-      new THREE.MeshStandardMaterial({ map: TextureFactory.createPoster('GRAVY', 'LE CUISINIER', '#241016', '#e8a0b0') })
-    );
-    p3.position.set(9.72, 2.2, -1.0);
-    p3.rotation.y = -Math.PI / 2;
-    scene.add(p3);
-
-    const p4 = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.5, 2.0),
-      new THREE.MeshStandardMaterial({ map: TextureFactory.createPoster('BUDDY', 'LE BON CHIEN', '#1b140d', '#d89e52') })
-    );
-    p4.position.set(-10.28, 2.2, 6.0);
-    p4.rotation.y = -Math.PI / 2;
-    scene.add(p4);
-
-    // === 5 DOSSIERS TOP SECRET À RÉCUPÉRER ===
+    // === 5 DOSSIERS TOP SECRET ===
     const folderTex = TextureFactory.createTopSecretFolder();
     const folderMat = new THREE.MeshStandardMaterial({ map: folderTex, roughness: 0.65 });
 
@@ -275,31 +260,31 @@ window.PizzeriaMap = (function () {
       {
         id: 'dossier-1',
         title: 'Fiche #01 — Shadowstrip le Chasseur',
-        body: "Shadowstrip n'est pas le seul animatronique abandonné. Ses capteurs nocturnes réagissent à tout mouvement. Mets vite ton masque s'il te repère !",
+        body: "Shadowstrip rôde dans la grande salle. Vérifie les caméras [V] ou cache-toi dans un casier [E] quand il approche !",
         x: -4.6, y: 0.94, z: -5.2
       },
       {
         id: 'dossier-2',
         title: 'Fiche #02 — Jazzy le Musicien',
-        body: "Jazzy joue encore de son saxophone doré dans les couloirs sombres. Quand tu entends une note de saxo toute proche, prépare ton masque !",
+        body: "Jazzy joue encore de son saxophone doré sur scène et dans le backstage. Écoute bien ses notes !",
         x: -7.5, y: 0.85, z: -15.5, pedestal: true
       },
       {
         id: 'dossier-3',
         title: 'Fiche #03 — Buddy le Bon Chien',
-        body: "Autrefois la mascotte préférée des enfants, Buddy a été laissé à l'abandon près de la salle d'arcade. Sa main métallique grince dans le noir.",
+        body: "Buddy patrouille autour de la salle d'arcade. Tu peux le repérer facilement sur CAM 03.",
         x: -17.4, y: 0.85, z: 9.8, pedestal: true
       },
       {
         id: 'dossier-4',
         title: 'Fiche #04 — Gravy le Cochon',
-        body: "Gravy n'a jamais quitté sa cuisine. Son tablier taché et son couteau sont un avertissement : ne t'attarde pas près des fours.",
+        body: "Gravy surveille sa cuisine avec son couteau. Regarde CAM 04 avant d'entrer !",
         x: 18.2, y: 0.98, z: -1.5
       },
       {
         id: 'dossier-5',
         title: 'Fiche #05 — Ordre de Fermeture (TOP SECRET)',
-        body: "Toutes les preuves sont réunies ! Amaya, retourne vite au Bureau d'Entrée pour verrouiller le terminal et t'échapper avant 6h00.",
+        body: "Toutes les preuves sont réunies ! Amaya, retourne au Bureau d'Entrée pour t'échapper.",
         x: -18.0, y: 0.85, z: -16.0, pedestal: true
       }
     ];
@@ -311,18 +296,14 @@ window.PizzeriaMap = (function () {
         scene.add(crate);
         addBoxCollider(spec.x, spec.z, 1.0, 1.0);
       }
-
       const grp = new THREE.Group();
       grp.position.set(spec.x, spec.y, spec.z);
-
       const folder = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.36), folderMat);
       folder.rotation.y = 0.3;
       grp.add(folder);
-
-      const glowLight = new THREE.PointLight(0xffd166, 1.0, 4.5);
+      const glowLight = new THREE.PointLight(0xffd166, 1.05, 4.8);
       glowLight.position.y = 0.45;
       grp.add(glowLight);
-
       scene.add(grp);
 
       dossiers.push({
@@ -335,13 +316,13 @@ window.PizzeriaMap = (function () {
       });
     });
 
-    // === 4 POINTS DE SAUVEGARDE DANS LA PIZZERIA ===
+    // === 4 POINTS DE SAUVEGARDE ===
     const saveTex = TextureFactory.createSaveScreen();
     const saveScreenMat = new THREE.MeshBasicMaterial({ map: saveTex });
 
     const saveSpecs = [
       { id: 'save-office', name: "Bureau d'Entrée", x: -4.9, z: 15.2, rotY: Math.PI / 2 },
-      { id: 'save-dining', name: 'Grande Salle à Manger', x: -9.1, z: -2.4, rotY: Math.PI / 2 },
+      { id: 'save-dining', name: 'Grande Salle à Manger', x: 9.1, z: -2.0, rotY: -Math.PI / 2 },
       { id: 'save-arcade', name: "Salle d'Arcade", x: -11.4, z: 10.9, rotY: Math.PI },
       { id: 'save-kitchen', name: 'Cuisine de Gravy', x: 18.8, z: 8.2, rotY: -Math.PI / 2 }
     ];
@@ -359,7 +340,7 @@ window.PizzeriaMap = (function () {
       scr.position.set(0, 1.2, 0.285);
       grp.add(scr);
 
-      const light = new THREE.PointLight(0x06d6a0, 1.1, 6.0);
+      const light = new THREE.PointLight(0x06d6a0, 1.2, 6.5);
       light.position.set(0, 1.5, 0.5);
       grp.add(light);
 
@@ -369,20 +350,103 @@ window.PizzeriaMap = (function () {
       savePoints.push({
         id: spec.id,
         name: spec.name,
-        position: new THREE.Vector3(spec.x, 1.2, spec.z),
-        spawnPos: new THREE.Vector3(
-          spec.x + Math.sin(spec.rotY) * 1.4,
-          1.7,
-          spec.z + Math.cos(spec.rotY) * 1.4
-        )
+        position: new THREE.Vector3(spec.x, 1.2, spec.z)
       });
     });
 
+    // === 5 CACHETTES (CASIERS DE SÉCURITÉ) ===
+    const lockerMat = new THREE.MeshStandardMaterial({ color: 0x2f4858, roughness: 0.45, metalness: 0.7 });
+    const slitMat = new THREE.MeshBasicMaterial({ color: 0x090d11 });
+    const lockerSpecs = [
+      { id: 'locker-office', name: 'Casier Bureau', x: 5.0, z: 15.2, exitX: 3.6, exitZ: 15.2, rotY: -Math.PI / 2 },
+      { id: 'locker-dining', name: 'Casier Salle à Manger', x: -9.15, z: -2.4, exitX: -7.8, exitZ: -2.4, rotY: Math.PI / 2 },
+      { id: 'locker-arcade', name: 'Casier Arcade', x: -14.8, z: 11.1, exitX: -14.8, exitZ: 9.7, rotY: Math.PI },
+      { id: 'locker-kitchen', name: 'Casier Cuisine', x: 11.1, z: -12.9, exitX: 11.1, exitZ: -11.5, rotY: 0 },
+      { id: 'locker-backstage', name: 'Casier Backstage', x: -11.2, z: -17.1, exitX: -11.2, exitZ: -15.7, rotY: 0 }
+    ];
+
+    lockerSpecs.forEach((spec) => {
+      const grp = new THREE.Group();
+      grp.position.set(spec.x, 0, spec.z);
+      grp.rotation.y = spec.rotY;
+
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.3, 0.86), lockerMat);
+      box.position.y = 1.15;
+      grp.add(box);
+
+      for (let i = 0; i < 3; i++) {
+        const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.06), slitMat);
+        slit.position.set(0, 1.82 - i * 0.12, 0.44);
+        grp.add(slit);
+      }
+
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.06), new THREE.MeshBasicMaterial({ color: 0x4cc9f0 }));
+      handle.position.set(0.32, 1.15, 0.45);
+      grp.add(handle);
+
+      scene.add(grp);
+      addBoxCollider(spec.x, spec.z, 1.0, 0.9);
+
+      lockers.push({
+        id: spec.id,
+        name: spec.name,
+        position: new THREE.Vector3(spec.x, 1.4, spec.z),
+        exitPosition: new THREE.Vector3(spec.exitX, 1.7, spec.exitZ),
+        lookYaw: spec.rotY
+      });
+    });
+
+    // === 6 CAMÉRAS DE SURVEILLANCE CCTV EN DIRECT ===
+    const securityCameras = [
+      {
+        id: 0,
+        name: 'CAM 01 : SCÈNE DE JAZZY',
+        roomMatch: 'SCÈNE DE JAZZY',
+        pos: new THREE.Vector3(8.5, 3.6, -9.5),
+        lookAt: new THREE.Vector3(-1.0, 1.2, -14.8)
+      },
+      {
+        id: 1,
+        name: 'CAM 02 : GRANDE SALLE À MANGER',
+        roomMatch: 'GRANDE SALLE À MANGER',
+        pos: new THREE.Vector3(-8.8, 3.6, 6.8),
+        lookAt: new THREE.Vector3(1.5, 1.2, -4.0)
+      },
+      {
+        id: 2,
+        name: "CAM 03 : SALLE D'ARCADE",
+        roomMatch: "SALLE D'ARCADE",
+        pos: new THREE.Vector3(-11.2, 3.6, -4.8),
+        lookAt: new THREE.Vector3(-16.5, 1.2, 4.5)
+      },
+      {
+        id: 3,
+        name: 'CAM 04 : CUISINE DE GRAVY',
+        roomMatch: 'CUISINE DE GRAVY',
+        pos: new THREE.Vector3(11.4, 3.6, 8.6),
+        lookAt: new THREE.Vector3(16.0, 1.2, -4.5)
+      },
+      {
+        id: 4,
+        name: 'CAM 05 : BACKSTAGE / STOCKAGE',
+        roomMatch: 'BACKSTAGE / STOCKAGE',
+        pos: new THREE.Vector3(-11.2, 3.6, -7.2),
+        lookAt: new THREE.Vector3(-16.5, 1.2, -14.5)
+      },
+      {
+        id: 5,
+        name: "CAM 06 : COULOIR DU BUREAU",
+        roomMatch: "BUREAU D'ENTRÉE",
+        pos: new THREE.Vector3(-5.0, 3.6, 16.5),
+        lookAt: new THREE.Vector3(0, 1.3, 8.0)
+      }
+    ];
+
     // === ÉCLAIRAGE D'AMBIANCE ===
-    scene.add(new THREE.AmbientLight(0x1c2233, 0.46));
+    scene.add(new THREE.AmbientLight(0x22293d, 0.55));
 
     function addCeilingLight(x, z, color, intensity, distance, flicker) {
-      const pl = new THREE.PointLight(color, intensity, distance, 1.6);
+      const pl = new THREE.PointLight(color, intensity, distance, 1.5);
       pl.position.set(x, WALL_H - 0.35, z);
       scene.add(pl);
       const bulb = new THREE.Mesh(
@@ -396,12 +460,12 @@ window.PizzeriaMap = (function () {
       }
     }
 
-    addCeilingLight(0, 13.5, 0x9ef0d0, 0.95, 11, false);
-    addCeilingLight(0, -14.5, 0xffb703, 1.1, 14, true);
-    addCeilingLight(0, -2.0, 0xd8d2c5, 0.65, 16, true);
-    addCeilingLight(-15.0, 2.0, 0x7209b7, 1.0, 14, false);
-    addCeilingLight(-15.0, -12.0, 0xd00000, 0.72, 12, true);
-    addCeilingLight(15.0, -2.0, 0xffe5b4, 0.78, 14, true);
+    addCeilingLight(0, 13.5, 0x9ef0d0, 1.0, 12, false);
+    addCeilingLight(0, -14.5, 0xffb703, 1.2, 15, true);
+    addCeilingLight(0, -2.0, 0xd8d2c5, 0.8, 17, true);
+    addCeilingLight(-15.0, 2.0, 0x9d4edd, 1.1, 15, false);
+    addCeilingLight(-15.0, -12.0, 0xe63946, 0.85, 13, true);
+    addCeilingLight(15.0, -2.0, 0xffe5b4, 0.9, 15, true);
 
     // === WAYPOINTS DE NAVIGATION ===
     const waypoints = [
@@ -469,9 +533,8 @@ window.PizzeriaMap = (function () {
       for (let i = 0; i < flickeringLights.length; i++) {
         const f = flickeringLights[i];
         const n = Math.sin(time * 9 + f.phase) * Math.sin(time * 23 + f.phase * 2);
-        f.light.intensity = n > 0.72 ? f.base * 0.25 : f.base;
+        f.light.intensity = n > 0.72 ? f.base * 0.28 : f.base;
       }
-      // Rotation douce des dossiers non ramassés
       for (let i = 0; i < dossiers.length; i++) {
         if (!dossiers[i].collected) {
           dossiers[i].mesh.children[0].position.y = Math.sin(time * 3 + i) * 0.03;
@@ -484,6 +547,8 @@ window.PizzeriaMap = (function () {
       walls2D,
       dossiers,
       savePoints,
+      lockers,
+      securityCameras,
       exitTerminal,
       waypoints,
       getRoomName,
