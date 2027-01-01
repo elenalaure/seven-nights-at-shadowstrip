@@ -70,6 +70,8 @@
 
   const playerAura = new THREE.PointLight(0x283655, 0.55, 5.5);
   playerCamera.add(playerAura);
+  const scareLight = new THREE.PointLight(0xff1e38, 0, 6);
+  playerCamera.add(scareLight);
   scene.add(playerCamera);
 
   // Lumière de vision nocturne pour les caméras CCTV
@@ -437,8 +439,6 @@
 
     scareAnim = anim;
     scareTimer = 1.15;
-    jumpscareImg.src = anim.spec.imageUrl;
-    jumpscareOverlay.classList.remove('hidden');
     SoundEngine.playJumpscare();
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -784,11 +784,25 @@
       return;
     }
 
-    // Jumpscare FNAF haute résolution
+    // Jumpscare 3D temps réel (le modèle 3D sculpté bondit sur Amaya)
     if (gameState === 'jumpscare' && scareAnim) {
       scareTimer -= dt;
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(playerCamera.quaternion);
+      const targetPos = playerCamera.position.clone().addScaledVector(forward, 1.02);
+      scareAnim.mesh.position.set(targetPos.x, playerCamera.position.y - 2.28, targetPos.z);
+      scareAnim.mesh.lookAt(playerCamera.position.x, scareAnim.mesh.position.y, playerCamera.position.z);
+      scareAnim.parts.jaw.rotation.x = 0.52 + Math.sin(elapsedSec * 58) * 0.22;
+      scareAnim.parts.headGroup.rotation.z = Math.sin(elapsedSec * 65) * 0.16;
+      scareAnim.parts.leftArm.rotation.x = -1.35;
+      scareAnim.parts.rightArm.rotation.x = -1.35;
+
+      playerCamera.rotation.z = (Math.random() - 0.5) * 0.22;
+      scareLight.intensity = Math.sin(elapsedSec * 50) > 0 ? 5.0 : 1.2;
+      renderer.render(scene, playerCamera);
+
       if (scareTimer <= 0) {
-        jumpscareOverlay.classList.add('hidden');
+        playerCamera.rotation.z = 0;
+        scareLight.intensity = 0;
         gameState = 'gameover';
         refreshSaveButtons();
         gameoverReason.textContent = `${scareAnim.spec.name} a attrapé Amaya !`;
@@ -1008,7 +1022,6 @@
       // Choix caméra active (CCTV en direct OU yeux d'Amaya)
       const activeCam = camsOpen ? cctvCamera : playerCamera;
       if (camsOpen) updateCCTV(elapsedSec);
-      if (animManager) animManager.faceCamera(activeCam);
       if (mapOpen) drawMap(elapsedSec);
 
       renderer.render(scene, activeCam);
