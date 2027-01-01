@@ -398,14 +398,15 @@
 
     animManager = AnimatronicManager.createAll(scene, map, night);
 
-    hudNight.textContent = `NUIT ${night}`;
+    const nightCfg = AnimatronicManager.getNightConfig(night);
+    hudNight.textContent = `NUIT ${night} — ${nightCfg.label}`;
     hudClock.textContent = '12:00 AM';
     updateObjectiveUI();
 
     if (saveData) {
       showToast(`Sauvegarde chargée (${saveData.pointName}) — ${collectedCount}/5 dossiers !`, 4.0);
     } else {
-      showToast(`NUIT ${night} — Appuie sur [V] pour voir les caméras, [E] pour dossiers/casiers/save !`, 4.5);
+      showToast(`NUIT ${night} (${nightCfg.label}) — Éblouis Shadowstrip à la lampe, cache-toi de Gravy !`, 4.8);
     }
   }
 
@@ -831,9 +832,11 @@
       const hr = Math.floor(hourProgress);
       hudClock.textContent = hr === 0 ? '12:00 AM' : `${hr}:00 AM`;
 
-      // Gestion du masque
+      const drainScale = animManager ? animManager.diff.drainScale : 1;
+
+      // Gestion du masque (consommation augmente légèrement chaque nuit)
       if (amaya.wearingMask) {
-        amaya.maskAir = Math.max(0, amaya.maskAir - 14 * dt);
+        amaya.maskAir = Math.max(0, amaya.maskAir - 13 * drainScale * dt);
         SoundEngine.playMaskBreath(dt);
         if (amaya.maskAir <= 0) {
           setMask(false);
@@ -889,9 +892,9 @@
       amaya.stamina = isSprinting ? Math.max(0, amaya.stamina - 24 * dt) : Math.min(100, amaya.stamina + 14 * dt);
       staminaBar.style.width = `${amaya.stamina}%`;
 
-      // Lampe torche
+      // Lampe torche (batterie plus exigeante au fil des 7 nuits)
       if (amaya.flashlightOn && !amaya.wearingMask && !amaya.isHiding) {
-        amaya.battery = Math.max(0, amaya.battery - 2.0 * dt);
+        amaya.battery = Math.max(0, amaya.battery - 1.9 * drainScale * dt);
         if (amaya.battery <= 0) {
           amaya.flashlightOn = false;
           SoundEngine.playClick(false);
@@ -1018,9 +1021,11 @@
 
       // Mise à jour des 4 animatroniques
       if (animManager && gameState === 'playing') {
+        const playerForward = { x: -Math.sin(amaya.yaw), z: -Math.cos(amaya.yaw) };
         const minDist = animManager.update(
           dt,
           amaya.pos,
+          playerForward,
           amaya.flashlightOn && !amaya.wearingMask && !amaya.isHiding,
           amaya.wearingMask,
           amaya.isHiding,
