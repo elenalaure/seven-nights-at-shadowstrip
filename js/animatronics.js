@@ -176,35 +176,56 @@ window.AnimatronicManager = (function () {
 
   // === HELPERS DE SCULPTURE 3D HAUTE PRÉCISION ===
 
-  // Torse organique sculpté par LatheGeometry (silhouette FNAF réaliste)
+  // Torse organique sculpté façon FNAF 1/2 (large poitrine + taille pincée au-dessus du bassin)
   function makeSculptedTorso(mat, scaleX, scaleZ) {
     const pts = [
-      new THREE.Vector2(0.01, -0.46),
-      new THREE.Vector2(0.24, -0.44),
-      new THREE.Vector2(0.32, -0.28),
-      new THREE.Vector2(0.36, -0.05),
-      new THREE.Vector2(0.41, 0.18),
-      new THREE.Vector2(0.39, 0.36),
-      new THREE.Vector2(0.25, 0.45),
-      new THREE.Vector2(0.14, 0.48)
+      new THREE.Vector2(0.14, -0.44),
+      new THREE.Vector2(0.28, -0.4),
+      new THREE.Vector2(0.35, -0.2),
+      new THREE.Vector2(0.41, 0.08),
+      new THREE.Vector2(0.43, 0.28),
+      new THREE.Vector2(0.34, 0.42),
+      new THREE.Vector2(0.18, 0.47)
     ];
     const geo = new THREE.LatheGeometry(pts, 24);
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.scale.set(scaleX || 1.0, 1.0, scaleZ || 0.82);
+    mesh.scale.set(scaleX || 1.0, 1.0, scaleZ || 0.8);
     return mesh;
   }
 
-  // Segment de membre animatronique sculpté avec bourrelets de coque FNAF
+  // Segment de coque rigide FNAF (bords nets et épais laissant voir l'endosquelette aux jointures)
   function makeLimbShell(rTop, rBot, len, mat) {
     const pts = [
-      new THREE.Vector2(rBot * 0.72, -len / 2),
-      new THREE.Vector2(rBot, -len / 2 + 0.04),
-      new THREE.Vector2((rTop + rBot) * 0.54, 0),
-      new THREE.Vector2(rTop, len / 2 - 0.04),
-      new THREE.Vector2(rTop * 0.72, len / 2)
+      new THREE.Vector2(rBot * 0.65, -len / 2),
+      new THREE.Vector2(rBot, -len / 2 + 0.025),
+      new THREE.Vector2((rTop + rBot) * 0.53, 0),
+      new THREE.Vector2(rTop, len / 2 - 0.025),
+      new THREE.Vector2(rTop * 0.65, len / 2)
     ];
     const geo = new THREE.LatheGeometry(pts, 20);
     return new THREE.Mesh(geo, mat);
+  }
+
+  // Crâne / masque FNAF authentique (forme en poire avec joues évasées et cavité buccale noire)
+  function makeFNAFHeadMask(mat) {
+    const grp = new THREE.Group();
+    // Dôme crânien supérieur
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.31, 24, 20), mat);
+    cranium.scale.set(1.02, 1.05, 0.96);
+    cranium.position.y = 0.14;
+    grp.add(cranium);
+    // Joues inférieures larges typiques de Freddy / Bonnie / Foxy
+    [-0.21, 0.21].forEach((cx) => {
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.175, 18, 14), mat);
+      cheek.scale.set(1.18, 0.82, 0.92);
+      cheek.position.set(cx, -0.02, 0.11);
+      grp.add(cheek);
+    });
+    // Cavité interne noire derrière les yeux et la bouche (effet FNAF inquiétant)
+    const innerDark = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), blackGlossMat);
+    innerDark.position.set(0, 0.04, 0.07);
+    grp.add(innerDark);
+    return grp;
   }
 
   // Endosquelette détaillé avec double piston hydraulique et colliers métalliques
@@ -251,37 +272,44 @@ window.AnimatronicManager = (function () {
     });
   }
 
-  // Œil FNAF ultra réaliste (orbite profonde, globe texturé, paupière lourde, anneau endo)
+  // Œil FNAF authentique (grande orbite noire creuse, pupille fixe effrayante, paupière lourde)
   function makeFNAFEye(irisHex, scleraHex, glow, isRobotic) {
     const eye = new THREE.Group();
-    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 14), blackGlossMat);
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.112, 18, 14), blackGlossMat);
+    socket.scale.set(1.05, 1.05, 0.75);
     eye.add(socket);
 
     const irisTex = makeIrisTexture(irisHex, scleraHex, isRobotic);
     const ballMat = new THREE.MeshStandardMaterial({
       map: irisTex,
-      roughness: 0.06,
-      metalness: 0.1,
+      roughness: 0.05,
+      metalness: 0.12,
       emissive: glow ? irisHex : 0x000000,
-      emissiveIntensity: glow ? 0.35 : 0
+      emissiveIntensity: glow ? 0.48 : 0
     });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 16), ballMat);
-    ball.rotation.y = -Math.PI / 2; // Aligne le centre de la texture face +Z
-    ball.position.z = 0.028;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 16), ballMat);
+    ball.rotation.y = -Math.PI / 2;
+    ball.position.z = 0.022;
     eye.add(ball);
 
-    // Anneau métallique autour de l'œil robotique
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.012, 8, 18), darkJointMat);
-    ring.position.z = 0.055;
+    // Point blanc lumineux (regard mort typique FNAF 1/2 dans le noir)
+    const pinprick = new THREE.Mesh(
+      new THREE.SphereGeometry(0.015, 8, 8),
+      new THREE.MeshBasicMaterial({ color: glow ? irisHex : 0xffffff })
+    );
+    pinprick.position.z = 0.095;
+    eye.add(pinprick);
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.014, 8, 18), darkJointMat);
+    ring.position.z = 0.052;
     eye.add(ring);
 
-    // Paupière supérieure lourde inclinée
     const eyelid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      new THREE.SphereGeometry(0.082, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.48),
       darkJointMat
     );
-    eyelid.position.z = 0.028;
-    eyelid.rotation.x = -0.28;
+    eyelid.position.z = 0.024;
+    eyelid.rotation.x = -0.32;
     eye.add(eyelid);
 
     return eye;
@@ -549,26 +577,16 @@ window.AnimatronicManager = (function () {
     leftArm.add(lHand);
     root.add(leftArm);
 
-    // Tête de chat tigré ultra détaillée
+    // Tête de chat tigré ultra détaillée (masque FNAF en poire)
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 2.24, 0);
+    headGroup.position.set(0, 2.26, 0);
+    headGroup.add(makeFNAFHeadMask(furMat));
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 26, 22), furMat);
-    skull.scale.set(1.06, 1.03, 0.96);
-    skull.position.y = 0.1;
-    headGroup.add(skull);
-
-    // Joues + arcades sourcilières menaçantes
-    [-0.24, 0.24].forEach((cx) => {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 14), furMat);
-      cheek.scale.set(1.18, 0.76, 0.86);
-      cheek.position.set(cx, -0.02, 0.12);
-      headGroup.add(cheek);
-    });
+    // Arcades sourcilières menaçantes
     [-0.14, 0.14].forEach((bx) => {
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.042, 0.06), darkJointMat);
-      brow.position.set(bx, 0.26, 0.29);
-      brow.rotation.z = bx < 0 ? -0.26 : 0.26;
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.044, 0.06), darkJointMat);
+      brow.position.set(bx, 0.27, 0.29);
+      brow.rotation.z = bx < 0 ? -0.28 : 0.28;
       headGroup.add(brow);
     });
 
@@ -751,12 +769,8 @@ window.AnimatronicManager = (function () {
     root.add(leftArm);
 
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 2.24, 0);
-
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 22), pinkMat);
-    skull.scale.set(1.06, 1.01, 0.96);
-    skull.position.y = 0.1;
-    headGroup.add(skull);
+    headGroup.position.set(0, 2.26, 0);
+    headGroup.add(makeFNAFHeadMask(pinkMat));
 
     // Oreilles de cochon (droite cassée)
     const rEar = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.25, 14), pinkMat);
@@ -922,12 +936,8 @@ window.AnimatronicManager = (function () {
     root.add(leftArm);
 
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 2.24, 0);
-
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 26, 22), tanMat);
-    skull.scale.set(1.04, 1.02, 0.96);
-    skull.position.y = 0.1;
-    headGroup.add(skull);
+    headGroup.position.set(0, 2.26, 0);
+    headGroup.add(makeFNAFHeadMask(tanMat));
 
     const patch = new THREE.Mesh(
       new THREE.SphereGeometry(0.338, 22, 18, 0, Math.PI, 0, Math.PI),
@@ -1110,12 +1120,8 @@ window.AnimatronicManager = (function () {
     root.add(leftArm);
 
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 2.24, 0);
-
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 22), darkSuitMat);
-    skull.scale.set(1.04, 1.02, 0.96);
-    skull.position.y = 0.1;
-    headGroup.add(skull);
+    headGroup.position.set(0, 2.26, 0);
+    headGroup.add(makeFNAFHeadMask(darkSuitMat));
 
     const endoDent = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), endoMetal);
     endoDent.position.set(-0.18, 0.28, 0.08);
@@ -1242,6 +1248,8 @@ window.AnimatronicManager = (function () {
 
     const list = specs.map((spec) => {
       const built = spec.builder();
+      // Stature imposante de vrai animatronique FNAF (~2,55 m)
+      built.root.scale.setScalar(1.08);
       built.root.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;
