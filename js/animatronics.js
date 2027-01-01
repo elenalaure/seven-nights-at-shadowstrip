@@ -1,34 +1,23 @@
-// Vrais modèles 3D sculptés et lisses style FNAF (ZERO blocs Minecraft, ZERO sprites plats !)
+// Modèles 3D haute précision style FNAF (pistons, double mâchoire endo, iris texturés, câbles 3D courbés)
 // Shadowstrip (chat tigré), Gravy (cochon cuisinier), Buddy (bon chien), Jazzy (pingouin musicien)
 window.AnimatronicManager = (function () {
-  // === MATÉRIAUX & TEXTURES FNAF ===
-  const endoMetal = new THREE.MeshStandardMaterial({
-    color: 0x454b54,
-    roughness: 0.32,
-    metalness: 0.88
-  });
-  const darkJointMat = new THREE.MeshStandardMaterial({
-    color: 0x1b1e23,
-    roughness: 0.4,
-    metalness: 0.8
-  });
-  const blackGlossMat = new THREE.MeshStandardMaterial({
-    color: 0x0b0b0e,
-    roughness: 0.18,
-    metalness: 0.35
-  });
-  // Bump map procédurale pour donner un vrai relief de peluche usée FNAF sous la lampe torche
+  // === TEXTURES PROCÉDURALES HAUTE DÉFINITION ===
   function makePlushBumpMap() {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
+    c.width = 256; c.height = 256;
     const g = c.getContext('2d');
     g.fillStyle = '#808080';
     g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 4500; i++) {
-      const v = 90 + Math.floor(Math.random() * 80);
+    for (let i = 0; i < 6500; i++) {
+      const v = 70 + Math.floor(Math.random() * 115);
       g.fillStyle = `rgb(${v},${v},${v})`;
       g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    // Coutures et rayures de surface
+    g.strokeStyle = 'rgba(40,40,40,0.4)';
+    g.lineWidth = 2;
+    for (let y = 32; y < 256; y += 64) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
@@ -36,58 +25,20 @@ window.AnimatronicManager = (function () {
     tex.repeat.set(2, 2);
     return tex;
   }
-  const plushBump = makePlushBumpMap();
 
-  const creamPlushMat = new THREE.MeshStandardMaterial({
-    color: 0xe2dad0,
-    bumpMap: plushBump,
-    bumpScale: 0.018,
-    roughness: 0.86,
-    metalness: 0.04
-  });
-  const teethMat = new THREE.MeshStandardMaterial({
-    color: 0xeae4d3,
-    roughness: 0.35,
-    metalness: 0.08
-  });
-
-  // Texture peluche usée / salie façon FNAF
-  function makeWornPlushTexture(baseHex, stripeHex, stainHex) {
+  function makeMetalBumpMap() {
     const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 256;
+    c.width = 128; c.height = 128;
     const g = c.getContext('2d');
-    g.fillStyle = baseHex;
-    g.fillRect(0, 0, 256, 256);
-
-    // Rayures tigrées organiques si demandées (Shadowstrip)
-    if (stripeHex) {
-      g.fillStyle = stripeHex;
-      for (let y = 10; y < 256; y += 36) {
-        g.beginPath();
-        g.moveTo(0, y);
-        g.quadraticCurveTo(64, y + 12, 128, y - 5);
-        g.quadraticCurveTo(192, y + 14, 256, y);
-        g.lineTo(256, y + 11);
-        g.quadraticCurveTo(192, y + 23, 128, y + 6);
-        g.quadraticCurveTo(64, y + 21, 0, y + 11);
-        g.closePath();
-        g.fill();
-      }
-    }
-
-    // Grain de peluche + salissures FNAF
-    for (let i = 0; i < 900; i++) {
-      g.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.09)' : 'rgba(255,255,255,0.04)';
-      g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
-    }
-    if (stainHex) {
-      g.fillStyle = stainHex;
-      for (let i = 0; i < 12; i++) {
-        g.beginPath();
-        g.arc(Math.random() * 256, Math.random() * 256, 8 + Math.random() * 16, 0, Math.PI * 2);
-        g.fill();
-      }
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 200; i++) {
+      const v = 50 + Math.floor(Math.random() * 150);
+      g.strokeStyle = `rgb(${v},${v},${v})`;
+      g.beginPath();
+      const y = Math.random() * 128;
+      g.moveTo(0, y); g.lineTo(128, y + (Math.random() - 0.5) * 6);
+      g.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
@@ -95,28 +46,185 @@ window.AnimatronicManager = (function () {
     return tex;
   }
 
-  // Helpers de sculpture 3D lisse
-  function makeCapsuleSegment(rTop, rBot, len, mat) {
-    const grp = new THREE.Group();
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 18), mat);
-    grp.add(cyl);
-    const capTop = new THREE.Mesh(new THREE.SphereGeometry(rTop, 16, 12), mat);
-    capTop.position.y = len / 2;
-    grp.add(capTop);
-    const capBot = new THREE.Mesh(new THREE.SphereGeometry(rBot, 16, 12), mat);
-    capBot.position.y = -len / 2;
-    grp.add(capBot);
-    return grp;
+  // Texture d'iris réaliste avec fibres radiales, anneau sombre et reflet vitreux
+  function makeIrisTexture(irisHex, scleraHex, isRobotic) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = scleraHex;
+    g.fillRect(0, 0, 256, 256);
+
+    // Légères veines / jaunissement sur le globe oculaire
+    const bgGrad = g.createRadialGradient(128, 128, 40, 128, 128, 128);
+    bgGrad.addColorStop(0, scleraHex);
+    bgGrad.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = bgGrad;
+    g.fillRect(0, 0, 256, 256);
+
+    // Anneau limbique externe
+    g.fillStyle = '#09090d';
+    g.beginPath(); g.arc(128, 128, 66, 0, Math.PI * 2); g.fill();
+
+    // Iris coloré
+    g.fillStyle = irisHex;
+    g.beginPath(); g.arc(128, 128, 58, 0, Math.PI * 2); g.fill();
+
+    // Fibres radiales de l'iris
+    for (let a = 0; a < Math.PI * 2; a += 0.14) {
+      g.strokeStyle = isRobotic ? 'rgba(255,220,220,0.35)' : 'rgba(0,0,0,0.28)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(128 + Math.cos(a) * 24, 128 + Math.sin(a) * 24);
+      g.lineTo(128 + Math.cos(a) * 56, 128 + Math.sin(a) * 56);
+      g.stroke();
+    }
+
+    // Pupille profonde
+    g.fillStyle = '#030305';
+    g.beginPath(); g.arc(128, 128, 25, 0, Math.PI * 2); g.fill();
+
+    // Reflet vitreux FNAF
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath(); g.arc(110, 108, 10, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(144, 146, 5, 0, Math.PI * 2); g.fill();
+
+    return new THREE.CanvasTexture(c);
   }
 
-  function makeEndoPipe(len, radius) {
+  function makeWornPlushTexture(baseHex, stripeHex, stainHex, freckles) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = baseHex;
+    g.fillRect(0, 0, 256, 256);
+
+    if (stripeHex) {
+      g.fillStyle = stripeHex;
+      for (let y = 12; y < 256; y += 34) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.quadraticCurveTo(64, y + 13, 128, y - 5);
+        g.quadraticCurveTo(192, y + 14, 256, y);
+        g.lineTo(256, y + 12);
+        g.quadraticCurveTo(192, y + 24, 128, y + 6);
+        g.quadraticCurveTo(64, y + 22, 0, y + 12);
+        g.closePath();
+        g.fill();
+      }
+    }
+
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(0,0,0,0.11)' : 'rgba(255,255,255,0.045)';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+
+    if (stainHex) {
+      g.fillStyle = stainHex;
+      for (let i = 0; i < 16; i++) {
+        g.beginPath();
+        g.arc(Math.random() * 256, Math.random() * 256, 7 + Math.random() * 18, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    if (freckles) {
+      g.fillStyle = 'rgba(40,30,25,0.65)';
+      for (let i = 0; i < 24; i++) {
+        g.beginPath();
+        g.arc(30 + Math.random() * 196, 30 + Math.random() * 196, 3, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  const plushBump = makePlushBumpMap();
+  const metalBump = makeMetalBumpMap();
+
+  const endoMetal = new THREE.MeshStandardMaterial({
+    color: 0x525a66,
+    bumpMap: metalBump,
+    bumpScale: 0.015,
+    roughness: 0.28,
+    metalness: 0.9
+  });
+  const darkJointMat = new THREE.MeshStandardMaterial({
+    color: 0x181b20,
+    roughness: 0.35,
+    metalness: 0.85
+  });
+  const blackGlossMat = new THREE.MeshStandardMaterial({
+    color: 0x09090c,
+    roughness: 0.14,
+    metalness: 0.4
+  });
+  const creamPlushMat = new THREE.MeshStandardMaterial({
+    color: 0xe0d8cc,
+    bumpMap: plushBump,
+    bumpScale: 0.022,
+    roughness: 0.88
+  });
+  const teethMat = new THREE.MeshStandardMaterial({
+    color: 0xe7e0cd,
+    roughness: 0.3,
+    metalness: 0.1
+  });
+
+  // === HELPERS DE SCULPTURE 3D HAUTE PRÉCISION ===
+
+  // Torse organique sculpté par LatheGeometry (silhouette FNAF réaliste)
+  function makeSculptedTorso(mat, scaleX, scaleZ) {
+    const pts = [
+      new THREE.Vector2(0.01, -0.46),
+      new THREE.Vector2(0.24, -0.44),
+      new THREE.Vector2(0.32, -0.28),
+      new THREE.Vector2(0.36, -0.05),
+      new THREE.Vector2(0.41, 0.18),
+      new THREE.Vector2(0.39, 0.36),
+      new THREE.Vector2(0.25, 0.45),
+      new THREE.Vector2(0.14, 0.48)
+    ];
+    const geo = new THREE.LatheGeometry(pts, 24);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.scale.set(scaleX || 1.0, 1.0, scaleZ || 0.82);
+    return mesh;
+  }
+
+  // Segment de membre animatronique sculpté avec bourrelets de coque FNAF
+  function makeLimbShell(rTop, rBot, len, mat) {
+    const pts = [
+      new THREE.Vector2(rBot * 0.72, -len / 2),
+      new THREE.Vector2(rBot, -len / 2 + 0.04),
+      new THREE.Vector2((rTop + rBot) * 0.54, 0),
+      new THREE.Vector2(rTop, len / 2 - 0.04),
+      new THREE.Vector2(rTop * 0.72, len / 2)
+    ];
+    const geo = new THREE.LatheGeometry(pts, 20);
+    return new THREE.Mesh(geo, mat);
+  }
+
+  // Endosquelette détaillé avec double piston hydraulique et colliers métalliques
+  function makeDetailedEndoLimb(len, radius) {
     const grp = new THREE.Group();
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 12), endoMetal);
-    grp.add(rod);
-    const rings = Math.max(3, Math.floor(len / 0.08));
+    const mainRod = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 14), endoMetal);
+    grp.add(mainRod);
+
+    // Piston hydraulique latéral
+    const pistonOuter = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.45, radius * 0.45, len * 0.55, 10), darkJointMat);
+    pistonOuter.position.set(radius * 1.1, len * 0.12, 0.01);
+    grp.add(pistonOuter);
+    const pistonInner = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.28, radius * 0.28, len * 0.65, 10), endoMetal);
+    pistonInner.position.set(radius * 1.1, -len * 0.1, 0.01);
+    grp.add(pistonInner);
+
+    const rings = Math.max(3, Math.floor(len / 0.075));
     for (let i = 0; i < rings; i++) {
       const y = -len / 2 + ((i + 0.5) / rings) * len;
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.25, radius * 0.28, 6, 12), darkJointMat);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 1.28, radius * 0.24, 8, 16), darkJointMat);
       ring.rotation.x = Math.PI / 2;
       ring.position.y = y;
       grp.add(ring);
@@ -124,315 +232,393 @@ window.AnimatronicManager = (function () {
     return grp;
   }
 
-  function addFrayedWires(parent, x, y, z, scale) {
+  // Vrais câbles 3D courbés (TubeGeometry) sortant des déchirures
+  function addCurvedWires(parent, x, y, z, scale) {
     const s = scale || 1;
     const cols = [0xe63946, 0x00b4d8, 0x06d6a0, 0xffbe0b];
     cols.forEach((col, i) => {
-      const wire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.011 * s, 0.009 * s, 0.22 * s, 6),
-        new THREE.MeshBasicMaterial({ color: col })
-      );
-      wire.position.set(x + (i - 1.5) * 0.025 * s, y, z);
-      wire.rotation.z = (i - 1.5) * 0.36;
-      wire.rotation.x = (i % 2 === 0 ? 0.28 : -0.22);
+      const dir = (i - 1.5) * 0.09 * s;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(dir * 0.6, -0.05 * s + (i % 2) * 0.08 * s, 0.04 * s),
+        new THREE.Vector3(dir * 1.2, -0.14 * s + (i % 2) * 0.06 * s, 0.09 * s),
+        new THREE.Vector3(dir * 1.5, -0.22 * s, 0.05 * s)
+      ]);
+      const geo = new THREE.TubeGeometry(curve, 10, 0.011 * s, 6, false);
+      const wire = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 }));
+      wire.position.set(x, y, z);
       parent.add(wire);
     });
   }
 
-  function makeAnimatronicFoot(mat, withClaws) {
+  // Œil FNAF ultra réaliste (orbite profonde, globe texturé, paupière lourde, anneau endo)
+  function makeFNAFEye(irisHex, scleraHex, glow, isRobotic) {
+    const eye = new THREE.Group();
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 14), blackGlossMat);
+    eye.add(socket);
+
+    const irisTex = makeIrisTexture(irisHex, scleraHex, isRobotic);
+    const ballMat = new THREE.MeshStandardMaterial({
+      map: irisTex,
+      roughness: 0.06,
+      metalness: 0.1,
+      emissive: glow ? irisHex : 0x000000,
+      emissiveIntensity: glow ? 0.35 : 0
+    });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 16), ballMat);
+    ball.rotation.y = -Math.PI / 2; // Aligne le centre de la texture face +Z
+    ball.position.z = 0.028;
+    eye.add(ball);
+
+    // Anneau métallique autour de l'œil robotique
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.012, 8, 18), darkJointMat);
+    ring.position.z = 0.055;
+    eye.add(ring);
+
+    // Paupière supérieure lourde inclinée
+    const eyelid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.082, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.46),
+      darkJointMat
+    );
+    eyelid.position.z = 0.028;
+    eyelid.rotation.x = -0.28;
+    eye.add(eyelid);
+
+    return eye;
+  }
+
+  // Main articulée FNAF (phalanges + jointures métalliques + griffes optionnelles)
+  function makeDetailedHand(mat, withClaws, isEndo) {
+    const hand = new THREE.Group();
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.07, 12), darkJointMat);
+    wrist.position.y = 0.06;
+    hand.add(wrist);
+
+    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), isEndo ? endoMetal : mat);
+    palm.scale.set(1.12, 0.95, 0.68);
+    hand.add(palm);
+
+    [-0.085, -0.028, 0.028, 0.085].forEach((fx, i) => {
+      const fGrp = new THREE.Group();
+      fGrp.position.set(fx, -0.075, 0.02);
+      const lenScale = i === 1 || i === 2 ? 1.15 : 0.95;
+
+      const kn = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), darkJointMat);
+      fGrp.add(kn);
+      const ph1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.022, 0.07 * lenScale, 10), isEndo ? endoMetal : mat);
+      ph1.position.y = -0.04 * lenScale;
+      fGrp.add(ph1);
+      const kn2 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), darkJointMat);
+      kn2.position.y = -0.078 * lenScale;
+      fGrp.add(kn2);
+      const ph2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.017, 0.06 * lenScale, 10), isEndo ? endoMetal : mat);
+      ph2.position.set(0, -0.11 * lenScale, 0.015);
+      ph2.rotation.x = -0.25;
+      fGrp.add(ph2);
+
+      if (withClaws) {
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.095, 8), blackGlossMat);
+        claw.rotation.x = Math.PI - 0.35;
+        claw.position.set(0, -0.165 * lenScale, 0.042);
+        fGrp.add(claw);
+      }
+      hand.add(fGrp);
+    });
+
+    // Pouce latéral
+    const thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.09, 10), isEndo ? endoMetal : mat);
+    thumb.position.set(-0.11, -0.02, 0.04);
+    thumb.rotation.z = 0.6;
+    hand.add(thumb);
+    return hand;
+  }
+
+  function makeDetailedFoot(mat, withClaws) {
     const foot = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mat);
-    base.scale.set(1.05, 0.55, 1.45);
+    const ankle = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.07, 0.1, 12), darkJointMat);
+    ankle.position.y = 0.12;
+    foot.add(ankle);
+
+    const base = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14), mat);
+    base.scale.set(1.08, 0.52, 1.48);
     base.position.set(0, 0.07, 0.06);
     foot.add(base);
-    [-0.1, 0, 0.1].forEach((tx) => {
-      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), mat);
-      toe.scale.set(0.95, 0.72, 1.2);
-      toe.position.set(tx, 0.055, 0.22);
+
+    [-0.105, 0, 0.105].forEach((tx) => {
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 10), mat);
+      toe.scale.set(0.95, 0.72, 1.25);
+      toe.position.set(tx, 0.055, 0.23);
       foot.add(toe);
       if (withClaws) {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.07, 8), blackGlossMat);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 8), blackGlossMat);
         claw.rotation.x = Math.PI / 2.2;
-        claw.position.set(tx, 0.045, 0.3);
+        claw.position.set(tx, 0.045, 0.31);
         foot.add(claw);
       }
     });
     return foot;
   }
 
-  function makeEndoFoot() {
+  function makeDetailedEndoFoot() {
     const foot = new THREE.Group();
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.07, 0.28), endoMetal);
+    const ankle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.12, 12), darkJointMat);
+    ankle.position.y = 0.12;
+    foot.add(ankle);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.065, 0.28), endoMetal);
     plate.position.set(0, 0.04, 0.05);
     foot.add(plate);
     [-0.08, 0, 0.08].forEach((tx) => {
-      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.14), endoMetal);
-      toe.position.set(tx, 0.035, 0.23);
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.05, 0.16), endoMetal);
+      toe.position.set(tx, 0.032, 0.24);
       foot.add(toe);
+      const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 8), darkJointMat);
+      joint.rotation.z = Math.PI / 2;
+      joint.position.set(tx, 0.042, 0.17);
+      foot.add(joint);
     });
     return foot;
   }
 
-  function makeGlossyEye(irisHex, scleraHex, glow) {
-    const eye = new THREE.Group();
-    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.094, 16, 14), blackGlossMat);
-    eye.add(socket);
-    const ballMat = new THREE.MeshStandardMaterial({
-      color: scleraHex,
-      roughness: 0.08,
-      metalness: 0.1,
-      emissive: glow ? irisHex : 0x000000,
-      emissiveIntensity: glow ? 0.38 : 0
-    });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), ballMat);
-    ball.position.z = 0.025;
-    eye.add(ball);
-    // Paupière supérieure lourde typique FNAF
-    const eyelid = new THREE.Mesh(
-      new THREE.SphereGeometry(0.078, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.44),
-      darkJointMat
-    );
-    eyelid.position.z = 0.025;
-    eyelid.rotation.x = -0.25;
-    eye.add(eyelid);
-    const iris = new THREE.Mesh(
-      new THREE.SphereGeometry(0.042, 14, 12),
-      new THREE.MeshBasicMaterial({ color: irisHex })
-    );
-    iris.scale.set(1, 1, 0.55);
-    iris.position.z = 0.082;
-    eye.add(iris);
-    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), blackGlossMat);
-    pupil.position.z = 0.098;
-    eye.add(pupil);
-    return eye;
-  }
+  // Double mâchoire FNAF (mâchoire métallique interne + mâchoire peluche externe + pistons)
+  function addDoubleJaw(headGroup, outerMat, withFangs) {
+    const jaw = new THREE.Group();
+    jaw.position.set(0, -0.1, 0.09);
 
-  function makePaw(mat, withClaws) {
-    const paw = new THREE.Group();
-    const palm = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 14), mat);
-    palm.scale.set(1.1, 1.0, 0.78);
-    paw.add(palm);
-    [-0.085, -0.028, 0.028, 0.085].forEach((fx, i) => {
-      const f = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), mat);
-      f.scale.set(0.85, 1.35, 0.85);
-      f.position.set(fx, -0.11 - (i === 1 || i === 2 ? 0.02 : 0), 0.03);
-      paw.add(f);
-      if (withClaws) {
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.095, 8), blackGlossMat);
-        claw.rotation.x = Math.PI;
-        claw.position.set(fx, -0.19 - (i === 1 || i === 2 ? 0.02 : 0), 0.05);
-        paw.add(claw);
-      }
+    // Mâchoire interne endosquelette (iconic FNAF!)
+    const endoJaw = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.065, 0.26), endoMetal);
+    endoJaw.position.set(0, -0.015, 0.1);
+    jaw.add(endoJaw);
+    for (let t = -2; t <= 2; t++) {
+      const eTooth = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.035, 0.02), endoMetal);
+      eTooth.position.set(t * 0.042, 0.028, 0.21);
+      jaw.add(eTooth);
+    }
+
+    // Charnières hydrauliques latérales
+    [-0.17, 0.17].forEach((hx) => {
+      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.12, 8), endoMetal);
+      hinge.position.set(hx, 0.03, 0.02);
+      jaw.add(hinge);
     });
-    return paw;
+
+    // Coque externe de la mâchoire
+    const outerJaw = new THREE.Mesh(new THREE.SphereGeometry(0.225, 18, 12), outerMat);
+    outerJaw.scale.set(1.06, 0.44, 1.15);
+    outerJaw.position.set(0, -0.055, 0.15);
+    jaw.add(outerJaw);
+
+    // Arc de dents réalistes
+    for (let t = -3; t <= 3; t++) {
+      const isFang = withFangs && (t === -2 || t === 2);
+      const tooth = isFang
+        ? new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.11, 8), teethMat)
+        : new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.052, 0.028), teethMat);
+      const ang = t * 0.26;
+      tooth.position.set(Math.sin(ang) * 0.18, isFang ? 0.038 : 0.015, 0.1 + Math.cos(ang) * 0.18);
+      jaw.add(tooth);
+    }
+
+    headGroup.add(jaw);
+    return jaw;
   }
 
   // =========================================================================
-  // 1. SHADOWSTRIP — Chat tigré chasseur (3D sculpté lisse)
+  // 1. SHADOWSTRIP — Chat tigré chasseur (3D haute précision)
   // =========================================================================
   function buildShadowstrip() {
     const root = new THREE.Group();
     const furMat = new THREE.MeshStandardMaterial({
-      map: makeWornPlushTexture('#cf8e3c', '#4e2d13', 'rgba(30,20,10,0.18)'),
+      map: makeWornPlushTexture('#cf8e3c', '#4a2810', 'rgba(25,15,8,0.22)'),
       bumpMap: plushBump,
-      bumpScale: 0.022,
+      bumpScale: 0.026,
       roughness: 0.82,
       metalness: 0.05
     });
-    const collarMat = new THREE.MeshStandardMaterial({ color: 0x7c3f23, roughness: 0.55 });
-    const silverMat = new THREE.MeshStandardMaterial({ color: 0x9ca5b0, roughness: 0.3, metalness: 0.82 });
+    const collarMat = new THREE.MeshStandardMaterial({ color: 0x73381e, roughness: 0.55 });
+    const silverMat = new THREE.MeshStandardMaterial({ color: 0xa2abb5, bumpMap: metalBump, bumpScale: 0.01, roughness: 0.28, metalness: 0.86 });
 
-    // Bassin arrondi
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), furMat);
-    pelvis.scale.set(1.05, 0.65, 0.82);
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), furMat);
+    pelvis.scale.set(1.06, 0.65, 0.84);
     pelvis.position.y = 0.98;
     root.add(pelvis);
 
-    // Jambe droite (complète)
     const rightLeg = new THREE.Group();
     rightLeg.position.set(-0.22, 0.92, 0);
-    const rThigh = makeCapsuleSegment(0.145, 0.125, 0.34, furMat);
+    const rThigh = makeLimbShell(0.15, 0.125, 0.38, furMat);
     rThigh.position.y = -0.22;
     rightLeg.add(rThigh);
     const rKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     rKnee.position.y = -0.44;
     rightLeg.add(rKnee);
-    const rShin = makeCapsuleSegment(0.12, 0.105, 0.32, furMat);
+    const rShin = makeLimbShell(0.125, 0.105, 0.36, furMat);
     rShin.position.y = -0.66;
     rightLeg.add(rShin);
-    const rFoot = makeAnimatronicFoot(furMat, true);
+    const rFoot = makeDetailedFoot(furMat, true);
     rFoot.position.y = -0.92;
     rightLeg.add(rFoot);
     root.add(rightLeg);
 
-    // Jambe gauche (tibia endosquelette métallique visible !)
     const leftLeg = new THREE.Group();
     leftLeg.position.set(0.22, 0.92, 0);
-    const lThigh = makeCapsuleSegment(0.145, 0.125, 0.34, furMat);
+    const lThigh = makeLimbShell(0.15, 0.125, 0.38, furMat);
     lThigh.position.y = -0.22;
     leftLeg.add(lThigh);
     const lKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     lKnee.position.y = -0.44;
     leftLeg.add(lKnee);
-    const lEndoShin = makeEndoPipe(0.42, 0.055);
+    const lEndoShin = makeDetailedEndoLimb(0.42, 0.052);
     lEndoShin.position.y = -0.66;
     leftLeg.add(lEndoShin);
-    const lFoot = makeAnimatronicFoot(furMat, true);
+    const lFoot = makeDetailedFoot(furMat, true);
     lFoot.position.y = -0.92;
     leftLeg.add(lFoot);
     root.add(leftLeg);
 
-    // Colonne endosquelette & côtes apparentes côté droit
-    const spine = makeEndoPipe(0.32, 0.075);
+    // Colonne + cage thoracique métallique apparente côté droit
+    const spine = makeDetailedEndoLimb(0.34, 0.07);
     spine.position.y = 1.15;
     root.add(spine);
-    for (let r = 0; r < 3; r++) {
-      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.022, 8, 14, Math.PI), endoMetal);
-      rib.position.set(-0.14, 1.18 + r * 0.08, 0.05);
+    for (let r = 0; r < 4; r++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 8, 16, Math.PI), endoMetal);
+      rib.position.set(-0.15, 1.16 + r * 0.07, 0.05);
       rib.rotation.x = Math.PI / 2;
       rib.rotation.z = Math.PI / 2;
       root.add(rib);
     }
 
-    // Torse arrondi + ventre crème
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.4, 22, 18), furMat);
-    torso.scale.set(0.98, 1.18, 0.78);
+    const torso = makeSculptedTorso(furMat, 1.0, 0.82);
     torso.position.y = 1.54;
     root.add(torso);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), creamPlushMat);
-    belly.scale.set(0.9, 1.18, 0.55);
-    belly.position.set(0.03, 1.48, 0.21);
+
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 16), creamPlushMat);
+    belly.scale.set(0.92, 1.2, 0.52);
+    belly.position.set(0.03, 1.48, 0.22);
     root.add(belly);
 
-    // Collier cuir marron + pendentif cœur métallique sculpté
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 12, 24), collarMat);
+    // Cou endosquelette + collier cuir + cœur argenté
+    const neck = makeDetailedEndoLimb(0.22, 0.068);
+    neck.position.y = 2.04;
+    root.add(neck);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.052, 12, 24), collarMat);
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 1.98;
     root.add(collar);
     const heartGrp = new THREE.Group();
     heartGrp.position.set(0, 1.82, 0.28);
-    const hL = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), silverMat);
+    const hL = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), silverMat);
     hL.position.set(-0.04, 0.03, 0);
-    const hR = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), silverMat);
+    const hR = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), silverMat);
     hR.position.set(0.04, 0.03, 0);
-    const hBot = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.12, 12), silverMat);
+    const hBot = new THREE.Mesh(new THREE.ConeGeometry(0.088, 0.125, 14), silverMat);
     hBot.rotation.x = Math.PI;
     hBot.position.set(0, -0.04, 0);
     heartGrp.add(hL, hR, hBot);
     heartGrp.scale.set(1, 1, 0.42);
     root.add(heartGrp);
 
-    // Bras droit (haut endosquelette métallique apparent !)
+    // Bras droit (haut endosquelette hydraulique !)
     const rightArm = new THREE.Group();
-    rightArm.position.set(-0.48, 1.86, 0);
-    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), furMat));
-    const rUpperEndo = makeEndoPipe(0.34, 0.052);
+    rightArm.position.set(-0.49, 1.86, 0);
+    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), furMat));
+    const rUpperEndo = makeDetailedEndoLimb(0.34, 0.048);
     rUpperEndo.position.y = -0.22;
     rightArm.add(rUpperEndo);
-    const rFore = makeCapsuleSegment(0.105, 0.095, 0.28, furMat);
+    const rFore = makeLimbShell(0.11, 0.095, 0.3, furMat);
     rFore.position.y = -0.54;
     rightArm.add(rFore);
-    const rPaw = makePaw(furMat, true);
-    rPaw.position.y = -0.78;
-    rightArm.add(rPaw);
+    const rHand = makeDetailedHand(furMat, true, false);
+    rHand.position.y = -0.78;
+    rightArm.add(rHand);
     root.add(rightArm);
 
-    // Bras gauche (complet avec griffes noires)
+    // Bras gauche
     const leftArm = new THREE.Group();
-    leftArm.position.set(0.48, 1.86, 0);
-    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), furMat));
-    const lUpper = makeCapsuleSegment(0.11, 0.1, 0.28, furMat);
+    leftArm.position.set(0.49, 1.86, 0);
+    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), furMat));
+    const lUpper = makeLimbShell(0.115, 0.1, 0.3, furMat);
     lUpper.position.y = -0.22;
     leftArm.add(lUpper);
-    const lElbow = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), darkJointMat);
+    const lElbow = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 10), darkJointMat);
     lElbow.position.y = -0.4;
     leftArm.add(lElbow);
-    const lFore = makeCapsuleSegment(0.105, 0.095, 0.28, furMat);
+    const lFore = makeLimbShell(0.11, 0.095, 0.3, furMat);
     lFore.position.y = -0.56;
     leftArm.add(lFore);
-    const lPaw = makePaw(furMat, true);
-    lPaw.position.y = -0.8;
-    leftArm.add(lPaw);
+    const lHand = makeDetailedHand(furMat, true, false);
+    lHand.position.y = -0.8;
+    leftArm.add(lHand);
     root.add(leftArm);
 
-    // Tête de chat tigré sculptée
+    // Tête de chat tigré ultra détaillée
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 2.24, 0);
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 20), furMat);
-    skull.scale.set(1.06, 1.02, 0.96);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 26, 22), furMat);
+    skull.scale.set(1.06, 1.03, 0.96);
     skull.position.y = 0.1;
     headGroup.add(skull);
 
-    // Joues de chat sculptées
+    // Joues + arcades sourcilières menaçantes
     [-0.24, 0.24].forEach((cx) => {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 14), furMat);
-      cheek.scale.set(1.15, 0.78, 0.85);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 14), furMat);
+      cheek.scale.set(1.18, 0.76, 0.86);
       cheek.position.set(cx, -0.02, 0.12);
       headGroup.add(cheek);
     });
+    [-0.14, 0.14].forEach((bx) => {
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.042, 0.06), darkJointMat);
+      brow.position.set(bx, 0.26, 0.29);
+      brow.rotation.z = bx < 0 ? -0.26 : 0.26;
+      headGroup.add(brow);
+    });
 
-    // Crâne métallique apparent côté droit + oreille gauche coupée à fils colorés
-    const endoSkull = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), endoMetal);
+    // Crâne métallique apparent côté droit + oreille gauche coupée à câbles 3D courbés
+    const endoSkull = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 14), endoMetal);
     endoSkull.position.set(-0.2, 0.26, 0.04);
     headGroup.add(endoSkull);
-    const earStub = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.18, 12), furMat);
+    const earStub = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.19, 14), furMat);
     earStub.position.set(0.22, 0.42, 0);
     earStub.rotation.z = -0.3;
     headGroup.add(earStub);
-    addFrayedWires(headGroup, 0.27, 0.48, 0, 1.1);
+    addCurvedWires(headGroup, 0.25, 0.48, 0.02, 1.15);
 
-    // Museau blanc arrondi + truffe + moustaches
-    [-0.095, 0.095].forEach((mx) => {
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), creamPlushMat);
-      pad.scale.set(1.1, 0.78, 0.95);
+    // Museau blanc + truffe + moustaches
+    [-0.098, 0.098].forEach((mx) => {
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 14), creamPlushMat);
+      pad.scale.set(1.12, 0.78, 0.96);
       pad.position.set(mx, -0.01, 0.28);
       headGroup.add(pad);
     });
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), blackGlossMat);
-    nose.scale.set(1.25, 0.8, 0.85);
-    nose.position.set(0, 0.05, 0.36);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), blackGlossMat);
+    nose.scale.set(1.28, 0.78, 0.85);
+    nose.position.set(0, 0.05, 0.37);
     headGroup.add(nose);
 
     [-1, 1].forEach((side) => {
       for (let w = -1; w <= 1; w++) {
-        const whisk = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.003, 0.26, 5), blackGlossMat);
+        const whisk = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.003, 0.28, 6), blackGlossMat);
         whisk.rotation.z = Math.PI / 2 + side * w * 0.2;
-        whisk.position.set(side * 0.26, -0.01 + w * 0.035, 0.3);
+        whisk.position.set(side * 0.27, -0.01 + w * 0.036, 0.3);
         headGroup.add(whisk);
       }
     });
 
-    // Mâchoire inférieure articulée + crocs acérés + langue rose
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.1, 0.1);
-    const jawBase = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 12), furMat);
-    jawBase.scale.set(1.05, 0.45, 1.15);
-    jawBase.position.set(0, -0.05, 0.14);
-    jaw.add(jawBase);
+    const jaw = addDoubleJaw(headGroup, furMat, true);
     const tongue = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 12, 10),
-      new THREE.MeshStandardMaterial({ color: 0xc95b77, roughness: 0.45 })
+      new THREE.SphereGeometry(0.088, 14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xc95b77, roughness: 0.4 })
     );
-    tongue.scale.set(1.1, 0.35, 1.2);
-    tongue.position.set(0, -0.01, 0.18);
+    tongue.scale.set(1.1, 0.32, 1.2);
+    tongue.position.set(0, -0.01, 0.17);
     jaw.add(tongue);
-    [-0.12, 0.12].forEach((fx) => {
-      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.1, 8), teethMat);
-      fang.position.set(fx, 0.04, 0.26);
-      jaw.add(fang);
-    });
-    headGroup.add(jaw);
 
-    // Yeux cramoisis luisants
     [-0.135, 0.135].forEach((ex) => {
-      const eye = makeGlossyEye(0xd9044e, 0x3b0d1b, true);
-      eye.position.set(ex, 0.14, 0.25);
+      const eye = makeFNAFEye('#d9044e', '#320916', true, true);
+      eye.position.set(ex, 0.145, 0.25);
       headGroup.add(eye);
     });
 
-    const eyeLight = new THREE.PointLight(0xd9044e, 0.9, 4.5);
+    const eyeLight = new THREE.PointLight(0xd9044e, 0.95, 4.8);
     eyeLight.position.set(0, 0.15, 0.55);
     headGroup.add(eyeLight);
 
@@ -441,190 +627,176 @@ window.AnimatronicManager = (function () {
   }
 
   // =========================================================================
-  // 2. GRAVY — Cochon cuisinier (3D sculpté lisse)
+  // 2. GRAVY — Cochon cuisinier (3D haute précision)
   // =========================================================================
   function buildGravy() {
     const root = new THREE.Group();
     const pinkMat = new THREE.MeshStandardMaterial({
-      map: makeWornPlushTexture('#e69aa9', null, 'rgba(165, 22, 32, 0.22)'),
+      map: makeWornPlushTexture('#e69aa9', null, 'rgba(165, 22, 32, 0.24)'),
       bumpMap: plushBump,
-      bumpScale: 0.02,
-      roughness: 0.78,
-      metalness: 0.05
+      bumpScale: 0.022,
+      roughness: 0.78
     });
     const apronMat = new THREE.MeshStandardMaterial({
       map: TextureFactory.createGravyApron(),
+      bumpMap: plushBump,
+      bumpScale: 0.015,
       roughness: 0.85,
       side: THREE.DoubleSide
     });
     const toqueMat = new THREE.MeshStandardMaterial({
-      map: makeWornPlushTexture('#e5e3dc', null, 'rgba(180, 24, 34, 0.28)'),
-      roughness: 0.88
+      map: makeWornPlushTexture('#e5e3dc', null, 'rgba(180, 24, 34, 0.3)'),
+      bumpMap: plushBump,
+      bumpScale: 0.018,
+      roughness: 0.86
     });
-    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xd6dde6, roughness: 0.18, metalness: 0.92 });
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xdce3ec, bumpMap: metalBump, bumpScale: 0.008, roughness: 0.16, metalness: 0.94 });
 
-    // Bassin
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), pinkMat);
-    pelvis.scale.set(1.06, 0.65, 0.85);
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), pinkMat);
+    pelvis.scale.set(1.06, 0.65, 0.86);
     pelvis.position.y = 0.98;
     root.add(pelvis);
 
-    // Jambe droite (rose complète)
     const rightLeg = new THREE.Group();
     rightLeg.position.set(-0.22, 0.92, 0);
-    const rThigh = makeCapsuleSegment(0.15, 0.13, 0.34, pinkMat);
+    const rThigh = makeLimbShell(0.155, 0.13, 0.38, pinkMat);
     rThigh.position.y = -0.22;
     rightLeg.add(rThigh);
     const rKnee = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), darkJointMat);
     rKnee.position.y = -0.44;
     rightLeg.add(rKnee);
-    const rShin = makeCapsuleSegment(0.13, 0.11, 0.32, pinkMat);
+    const rShin = makeLimbShell(0.13, 0.11, 0.36, pinkMat);
     rShin.position.y = -0.66;
     rightLeg.add(rShin);
-    const rFoot = makeAnimatronicFoot(pinkMat, false);
+    const rFoot = makeDetailedFoot(pinkMat, false);
     rFoot.position.y = -0.92;
     rightLeg.add(rFoot);
     root.add(rightLeg);
 
-    // Jambe gauche (tibia & pied 100% endosquelette métallique + fils colorés au genou !)
     const leftLeg = new THREE.Group();
     leftLeg.position.set(0.22, 0.92, 0);
-    const lThigh = makeCapsuleSegment(0.15, 0.13, 0.34, pinkMat);
+    const lThigh = makeLimbShell(0.155, 0.13, 0.38, pinkMat);
     lThigh.position.y = -0.22;
     leftLeg.add(lThigh);
     const lKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     lKnee.position.y = -0.44;
     leftLeg.add(lKnee);
-    addFrayedWires(leftLeg, 0, -0.46, 0.08, 1.0);
-    const lEndoShin = makeEndoPipe(0.42, 0.052);
+    addCurvedWires(leftLeg, 0, -0.44, 0.06, 1.05);
+    const lEndoShin = makeDetailedEndoLimb(0.42, 0.05);
     lEndoShin.position.y = -0.67;
     leftLeg.add(lEndoShin);
-    const lEndoFoot = makeEndoFoot();
+    const lEndoFoot = makeDetailedEndoFoot();
     lEndoFoot.position.y = -0.92;
     leftLeg.add(lEndoFoot);
     root.add(leftLeg);
 
-    // Torse rond + Tablier de boucher courbé en 3D
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), pinkMat);
-    torso.scale.set(1.0, 1.18, 0.82);
+    const torso = makeSculptedTorso(pinkMat, 1.04, 0.86);
     torso.position.y = 1.54;
     root.add(torso);
 
     const apron = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.37, 0.4, 0.98, 20, 1, true, -Math.PI * 0.34, Math.PI * 0.68),
+      new THREE.CylinderGeometry(0.38, 0.42, 0.98, 22, 1, true, -Math.PI * 0.35, Math.PI * 0.7),
       apronMat
     );
     apron.position.y = 1.38;
     root.add(apron);
 
-    // Bras droit (avant-bras endo partiel)
+    const neck = makeDetailedEndoLimb(0.2, 0.07);
+    neck.position.y = 2.04;
+    root.add(neck);
+
     const rightArm = new THREE.Group();
     rightArm.position.set(-0.5, 1.84, 0);
-    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), pinkMat));
-    const rUpper = makeCapsuleSegment(0.115, 0.1, 0.28, pinkMat);
+    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), pinkMat));
+    const rUpper = makeLimbShell(0.12, 0.105, 0.3, pinkMat);
     rUpper.position.y = -0.22;
     rightArm.add(rUpper);
-    const rEndoFore = makeEndoPipe(0.28, 0.05);
+    const rEndoFore = makeDetailedEndoLimb(0.3, 0.048);
     rEndoFore.position.y = -0.54;
     rightArm.add(rEndoFore);
-    const rHand = makePaw(pinkMat, false);
+    const rHand = makeDetailedHand(pinkMat, false, false);
     rHand.position.y = -0.78;
     rightArm.add(rHand);
     root.add(rightArm);
 
-    // Bras gauche tenant le COUTEAU DE CUISINE 3D !
     const leftArm = new THREE.Group();
     leftArm.position.set(0.5, 1.84, 0);
-    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), pinkMat));
-    const lUpper = makeCapsuleSegment(0.115, 0.1, 0.28, pinkMat);
+    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), pinkMat));
+    const lUpper = makeLimbShell(0.12, 0.105, 0.3, pinkMat);
     lUpper.position.y = -0.22;
     leftArm.add(lUpper);
-    const lFore = makeCapsuleSegment(0.11, 0.095, 0.28, pinkMat);
+    const lFore = makeLimbShell(0.115, 0.098, 0.3, pinkMat);
     lFore.position.y = -0.54;
     leftArm.add(lFore);
-    const lHand = makePaw(pinkMat, false);
+    const lHand = makeDetailedHand(pinkMat, false, false);
     lHand.position.y = -0.78;
     leftArm.add(lHand);
 
+    // Couteau de cuisine réaliste avec rivets argentés
     const knife = new THREE.Group();
     knife.position.set(0, -0.78, 0.14);
-    const kHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.035, 0.22, 10), blackGlossMat);
-    kHandle.rotation.x = Math.PI / 2;
+    const kHandle = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.058, 0.24), blackGlossMat);
     knife.add(kHandle);
-    const kBlade = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.1, 0.42), bladeMat);
-    kBlade.position.set(0, 0.02, 0.31);
+    const kBlade = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.11, 0.44), bladeMat);
+    kBlade.position.set(0, 0.02, 0.33);
     knife.add(kBlade);
     const kStain = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.02, 0.09),
+      new THREE.PlaneGeometry(0.02, 0.095),
       new THREE.MeshBasicMaterial({ color: 0x9e121b, side: THREE.DoubleSide })
     );
-    kStain.position.set(0.011, 0.01, 0.42);
+    kStain.position.set(0.01, 0.01, 0.44);
     kStain.rotation.y = Math.PI / 2;
     knife.add(kStain);
     leftArm.add(knife);
     root.add(leftArm);
 
-    // Tête de cochon sculptée + Toque de chef bouffante
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 2.24, 0);
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 20), pinkMat);
-    skull.scale.set(1.06, 1.0, 0.96);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 22), pinkMat);
+    skull.scale.set(1.06, 1.01, 0.96);
     skull.position.y = 0.1;
     headGroup.add(skull);
 
-    // Oreilles de cochon (droite pliée/abîmée)
-    const rEar = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 12), pinkMat);
-    rEar.position.set(-0.3, 0.36, 0);
-    rEar.rotation.z = 0.85;
+    // Oreilles de cochon (droite cassée)
+    const rEar = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.25, 14), pinkMat);
+    rEar.position.set(-0.31, 0.36, 0);
+    rEar.rotation.z = 0.88;
     headGroup.add(rEar);
-    const lEar = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 12), pinkMat);
-    lEar.position.set(0.3, 0.38, 0);
-    lEar.rotation.z = -0.55;
+    const lEar = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.25, 14), pinkMat);
+    lEar.position.set(0.31, 0.38, 0);
+    lEar.rotation.z = -0.52;
     headGroup.add(lEar);
 
-    // Toque de chef blanche sculptée (base + 4 bouffants)
-    const toqueBand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.17, 0.2, 18), toqueMat);
+    // Toque de chef bouffante multi-lobes
+    const toqueBand = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.175, 0.2, 20), toqueMat);
     toqueBand.position.set(0, 0.46, 0);
     headGroup.add(toqueBand);
-    [[0, 0.62, 0, 0.22], [-0.12, 0.62, 0.06, 0.15], [0.12, 0.62, 0.06, 0.15], [0, 0.64, -0.1, 0.16]].forEach(([x, y, z, r]) => {
-      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), toqueMat);
+    [[0, 0.62, 0, 0.22], [-0.12, 0.62, 0.07, 0.155], [0.12, 0.62, 0.07, 0.155], [0, 0.64, -0.11, 0.165]].forEach(([x, y, z, r]) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), toqueMat);
       puff.position.set(x, y, z);
       headGroup.add(puff);
     });
 
-    // Groin rond de cochon + narines
-    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.16, 0.16, 18), pinkMat);
+    // Groin rond + narines creusées
+    const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.148, 0.162, 0.17, 20), pinkMat);
     snout.rotation.x = Math.PI / 2;
     snout.position.set(0, 0.01, 0.34);
     headGroup.add(snout);
-    [-0.05, 0.05].forEach((nx) => {
-      const nos = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), blackGlossMat);
-      nos.position.set(nx, 0.01, 0.42);
+    [-0.052, 0.052].forEach((nx) => {
+      const nos = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), blackGlossMat);
+      nos.position.set(nx, 0.01, 0.425);
       headGroup.add(nos);
     });
 
-    // Mâchoire articulée avec dents
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.12, 0.1);
-    const jawBase = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), pinkMat);
-    jawBase.scale.set(1.08, 0.45, 1.05);
-    jawBase.position.set(0, -0.05, 0.14);
-    jaw.add(jawBase);
-    for (let t = -2; t <= 2; t++) {
-      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.055, 0.03), teethMat);
-      tooth.position.set(t * 0.055, 0.02, 0.28);
-      jaw.add(tooth);
-    }
-    headGroup.add(jaw);
+    const jaw = addDoubleJaw(headGroup, pinkMat, false);
 
-    // Yeux bleu-vert lumineux + cicatrice sombre sur l'œil droit
     [-0.135, 0.135].forEach((ex) => {
-      const eye = makeGlossyEye(0x2ec4b6, 0xd8f3f0, true);
-      eye.position.set(ex, 0.14, 0.26);
+      const eye = makeFNAFEye('#2ec4b6', '#e0f7f4', true, false);
+      eye.position.set(ex, 0.145, 0.26);
       headGroup.add(eye);
     });
-    const eyeLight = new THREE.PointLight(0x2ec4b6, 0.85, 4.2);
+    const eyeLight = new THREE.PointLight(0x2ec4b6, 0.85, 4.4);
     eyeLight.position.set(0, 0.15, 0.55);
     headGroup.add(eyeLight);
 
@@ -633,183 +805,170 @@ window.AnimatronicManager = (function () {
   }
 
   // =========================================================================
-  // 3. BUDDY — Le Bon Chien (3D sculpté lisse)
+  // 3. BUDDY — Le Bon Chien (3D haute précision)
   // =========================================================================
   function buildBuddy() {
     const root = new THREE.Group();
     const tanMat = new THREE.MeshStandardMaterial({
-      map: makeWornPlushTexture('#d69c4e', null, 'rgba(60,35,15,0.16)'),
+      map: makeWornPlushTexture('#d69c4e', null, 'rgba(60,35,15,0.18)'),
       bumpMap: plushBump,
-      bumpScale: 0.022,
+      bumpScale: 0.025,
       roughness: 0.84
     });
     const brownMat = new THREE.MeshStandardMaterial({
-      map: makeWornPlushTexture('#964720', null, 'rgba(30,15,5,0.18)'),
+      map: makeWornPlushTexture('#964720', null, 'rgba(30,15,5,0.2)'),
       bumpMap: plushBump,
-      bumpScale: 0.022,
+      bumpScale: 0.025,
       roughness: 0.84
     });
-    const pinkCollar = new THREE.MeshStandardMaterial({ color: 0xd45d82, roughness: 0.5 });
+    const muzzleMat = new THREE.MeshStandardMaterial({
+      map: makeWornPlushTexture('#e0d8cc', null, null, true),
+      bumpMap: plushBump,
+      bumpScale: 0.02,
+      roughness: 0.86
+    });
+    const pinkCollar = new THREE.MeshStandardMaterial({ color: 0xd45d82, roughness: 0.45 });
     const tagMat = new THREE.MeshBasicMaterial({ map: TextureFactory.createBuddyTag() });
 
-    // Bassin
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), tanMat);
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), tanMat);
     pelvis.scale.set(1.05, 0.65, 0.82);
     pelvis.position.y = 0.98;
     root.add(pelvis);
 
-    // Jambe droite (tibia endosquelette + pied marron !)
     const rightLeg = new THREE.Group();
     rightLeg.position.set(-0.22, 0.92, 0);
-    const rThigh = makeCapsuleSegment(0.145, 0.125, 0.34, tanMat);
+    const rThigh = makeLimbShell(0.15, 0.125, 0.38, tanMat);
     rThigh.position.y = -0.22;
     rightLeg.add(rThigh);
     const rKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     rKnee.position.y = -0.44;
     rightLeg.add(rKnee);
-    const rEndoShin = makeEndoPipe(0.4, 0.052);
+    const rEndoShin = makeDetailedEndoLimb(0.42, 0.05);
     rEndoShin.position.y = -0.66;
     rightLeg.add(rEndoShin);
-    const rFoot = makeAnimatronicFoot(brownMat, false);
+    const rFoot = makeDetailedFoot(brownMat, false);
     rFoot.position.y = -0.92;
     rightLeg.add(rFoot);
     root.add(rightLeg);
 
-    // Jambe gauche (dorée complète)
     const leftLeg = new THREE.Group();
     leftLeg.position.set(0.22, 0.92, 0);
-    const lThigh = makeCapsuleSegment(0.145, 0.125, 0.34, tanMat);
+    const lThigh = makeLimbShell(0.15, 0.125, 0.38, tanMat);
     lThigh.position.y = -0.22;
     leftLeg.add(lThigh);
     const lKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     lKnee.position.y = -0.44;
     leftLeg.add(lKnee);
-    const lShin = makeCapsuleSegment(0.12, 0.105, 0.32, tanMat);
+    const lShin = makeLimbShell(0.125, 0.105, 0.36, tanMat);
     lShin.position.y = -0.66;
     leftLeg.add(lShin);
-    const lFoot = makeAnimatronicFoot(tanMat, false);
+    const lFoot = makeDetailedFoot(tanMat, false);
     lFoot.position.y = -0.92;
     leftLeg.add(lFoot);
     root.add(leftLeg);
 
-    // Torse + ventre crème
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.4, 22, 18), tanMat);
-    torso.scale.set(0.98, 1.18, 0.78);
+    const torso = makeSculptedTorso(tanMat, 1.0, 0.82);
     torso.position.y = 1.54;
     root.add(torso);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), creamPlushMat);
-    belly.scale.set(0.88, 1.16, 0.54);
-    belly.position.set(0, 1.48, 0.21);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 16), creamPlushMat);
+    belly.scale.set(0.9, 1.18, 0.52);
+    belly.position.set(0, 1.48, 0.22);
     root.add(belly);
 
-    // Collier rose + médaille os "BUDDY"
+    const neck = makeDetailedEndoLimb(0.2, 0.068);
+    neck.position.y = 2.04;
+    root.add(neck);
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.055, 12, 24), pinkCollar);
     collar.rotation.x = Math.PI / 2;
     collar.position.y = 1.98;
     root.add(collar);
-    const boneTag = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.13, 0.04), tagMat);
+    const boneTag = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.13, 0.04), tagMat);
     boneTag.position.set(0, 1.82, 0.3);
     root.add(boneTag);
 
-    // Bras droit (main 100% endosquelette métallique tenant la balle bleu-vert !)
+    // Bras droit (main endosquelette articulée tenant la balle bleu-vert !)
     const rightArm = new THREE.Group();
-    rightArm.position.set(-0.48, 1.84, 0);
-    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), tanMat));
-    const rUpper = makeCapsuleSegment(0.11, 0.1, 0.28, tanMat);
+    rightArm.position.set(-0.49, 1.84, 0);
+    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), tanMat));
+    const rUpper = makeLimbShell(0.115, 0.1, 0.3, tanMat);
     rUpper.position.y = -0.22;
     rightArm.add(rUpper);
-    const rFore = makeCapsuleSegment(0.105, 0.095, 0.26, tanMat);
+    const rFore = makeLimbShell(0.105, 0.095, 0.28, tanMat);
     rFore.position.y = -0.52;
     rightArm.add(rFore);
-    const rEndoHand = makePaw(endoMetal, false);
+    const rEndoHand = makeDetailedHand(endoMetal, false, true);
     rEndoHand.position.y = -0.76;
     rightArm.add(rEndoHand);
     const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 14, 12),
-      new THREE.MeshStandardMaterial({ color: 0x2a9d8f, roughness: 0.55 })
+      new THREE.SphereGeometry(0.12, 16, 14),
+      new THREE.MeshStandardMaterial({ color: 0x2a9d8f, roughness: 0.45 })
     );
-    ball.position.set(0.06, -0.78, 0.11);
+    ball.position.set(0.06, -0.79, 0.11);
     rightArm.add(ball);
     root.add(rightArm);
 
-    // Bras gauche (épaule marron + avant-bras endo visible)
     const leftArm = new THREE.Group();
-    leftArm.position.set(0.48, 1.84, 0);
-    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), brownMat));
-    const lUpper = makeCapsuleSegment(0.11, 0.1, 0.28, tanMat);
+    leftArm.position.set(0.49, 1.84, 0);
+    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 12), brownMat));
+    const lUpper = makeLimbShell(0.115, 0.1, 0.3, tanMat);
     lUpper.position.y = -0.22;
     leftArm.add(lUpper);
-    const lEndoFore = makeEndoPipe(0.28, 0.05);
+    const lEndoFore = makeDetailedEndoLimb(0.3, 0.048);
     lEndoFore.position.y = -0.54;
     leftArm.add(lEndoFore);
-    const lPaw = makePaw(tanMat, true);
-    lPaw.position.y = -0.78;
-    leftArm.add(lPaw);
+    const lHand = makeDetailedHand(tanMat, true, false);
+    lHand.position.y = -0.78;
+    leftArm.add(lHand);
     root.add(leftArm);
 
-    // Tête de chien sculptée
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 2.24, 0);
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 24, 20), tanMat);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.33, 26, 22), tanMat);
     skull.scale.set(1.04, 1.02, 0.96);
     skull.position.y = 0.1;
     headGroup.add(skull);
 
-    // Grande tache marron sur la moitié gauche du visage
     const patch = new THREE.Mesh(
-      new THREE.SphereGeometry(0.338, 20, 16, 0, Math.PI, 0, Math.PI),
+      new THREE.SphereGeometry(0.338, 22, 18, 0, Math.PI, 0, Math.PI),
       brownMat
     );
     patch.scale.set(1.04, 1.02, 0.96);
     patch.position.y = 0.1;
     headGroup.add(patch);
 
-    // Grande oreille tombante marron (gauche) + oreille droite déchirée à fils colorés
-    const floppyEar = makeCapsuleSegment(0.11, 0.13, 0.34, brownMat);
-    floppyEar.scale.set(0.75, 1.0, 1.1);
+    // Grande oreille tombante marron + oreille droite déchirée à câbles 3D courbés
+    const floppyEar = makeLimbShell(0.12, 0.14, 0.38, brownMat);
+    floppyEar.scale.set(0.72, 1.0, 1.15);
     floppyEar.position.set(0.37, 0.12, 0);
     floppyEar.rotation.z = 0.22;
     headGroup.add(floppyEar);
 
-    const tornEar = makeCapsuleSegment(0.09, 0.08, 0.14, tanMat);
+    const tornEar = makeLimbShell(0.09, 0.08, 0.15, tanMat);
     tornEar.position.set(-0.33, 0.32, 0);
     tornEar.rotation.z = -0.45;
     headGroup.add(tornEar);
-    addFrayedWires(headGroup, -0.39, 0.26, 0, 1.0);
+    addCurvedWires(headGroup, -0.37, 0.28, 0.02, 1.0);
 
-    // Museau blanc arrondi + truffe noire
-    [-0.095, 0.095].forEach((mx) => {
-      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), creamPlushMat);
-      pad.scale.set(1.12, 0.8, 0.95);
+    [-0.098, 0.098].forEach((mx) => {
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 14), muzzleMat);
+      pad.scale.set(1.12, 0.8, 0.96);
       pad.position.set(mx, -0.01, 0.28);
       headGroup.add(pad);
     });
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 12), blackGlossMat);
-    nose.scale.set(1.25, 0.82, 0.85);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), blackGlossMat);
+    nose.scale.set(1.26, 0.82, 0.85);
     nose.position.set(0, 0.06, 0.37);
     headGroup.add(nose);
 
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.1, 0.1);
-    const jawBase = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), tanMat);
-    jawBase.scale.set(1.02, 0.44, 1.12);
-    jawBase.position.set(0, -0.05, 0.14);
-    jaw.add(jawBase);
-    for (let t = -2; t <= 2; t++) {
-      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.05, 0.028), teethMat);
-      tooth.position.set(t * 0.05, 0.02, 0.27);
-      jaw.add(tooth);
-    }
-    headGroup.add(jaw);
+    const jaw = addDoubleJaw(headGroup, tanMat, false);
 
-    // Yeux bleu clair brillants
     [-0.13, 0.13].forEach((ex) => {
-      const eye = makeGlossyEye(0x66b3ef, 0xeef6fc, true);
+      const eye = makeFNAFEye('#66b3ef', '#f2f7fc', true, false);
       eye.position.set(ex, 0.15, 0.25);
       headGroup.add(eye);
     });
-    const eyeLight = new THREE.PointLight(0x66b3ef, 0.8, 4.0);
+    const eyeLight = new THREE.PointLight(0x66b3ef, 0.8, 4.2);
     eyeLight.position.set(0, 0.15, 0.55);
     headGroup.add(eyeLight);
 
@@ -818,79 +977,76 @@ window.AnimatronicManager = (function () {
   }
 
   // =========================================================================
-  // 4. JAZZY — Le Pingouin Musicien (3D sculpté lisse + saxophone doré)
+  // 4. JAZZY — Le Pingouin Musicien (3D haute précision + saxophone doré)
   // =========================================================================
   function buildJazzy() {
     const root = new THREE.Group();
     const darkSuitMat = new THREE.MeshStandardMaterial({
-      map: makeWornPlushTexture('#262830', null, 'rgba(90,95,105,0.14)'),
+      map: makeWornPlushTexture('#24262e', null, 'rgba(95,100,112,0.16)'),
       bumpMap: plushBump,
-      bumpScale: 0.02,
+      bumpScale: 0.022,
       roughness: 0.72,
       metalness: 0.12
     });
-    const beakMat = new THREE.MeshStandardMaterial({ color: 0xd9b836, roughness: 0.45 });
-    const redBowMat = new THREE.MeshStandardMaterial({ color: 0xc92228, roughness: 0.55 });
+    const beakMat = new THREE.MeshStandardMaterial({ color: 0xd9b836, roughness: 0.42 });
+    const redBowMat = new THREE.MeshStandardMaterial({ color: 0xc92228, roughness: 0.52 });
     const hatMat = new THREE.MeshStandardMaterial({ color: 0x4a2a18, roughness: 0.65 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xdcb43c, roughness: 0.25, metalness: 0.88 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xe2bc42, bumpMap: metalBump, bumpScale: 0.006, roughness: 0.22, metalness: 0.92 });
 
-    // Bassin
-    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), darkSuitMat);
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), darkSuitMat);
     pelvis.scale.set(1.04, 0.65, 0.84);
     pelvis.position.y = 0.98;
     root.add(pelvis);
 
-    // Jambe droite (cuisse avec endo apparent)
     const rightLeg = new THREE.Group();
     rightLeg.position.set(-0.22, 0.92, 0);
-    const rEndoThigh = makeEndoPipe(0.36, 0.055);
+    const rEndoThigh = makeDetailedEndoLimb(0.38, 0.052);
     rEndoThigh.position.y = -0.22;
     rightLeg.add(rEndoThigh);
     const rKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     rKnee.position.y = -0.44;
     rightLeg.add(rKnee);
-    const rShin = makeCapsuleSegment(0.125, 0.11, 0.32, darkSuitMat);
+    const rShin = makeLimbShell(0.128, 0.11, 0.36, darkSuitMat);
     rShin.position.y = -0.66;
     rightLeg.add(rShin);
-    const rFoot = makeAnimatronicFoot(darkSuitMat, false);
+    const rFoot = makeDetailedFoot(darkSuitMat, false);
     rFoot.position.y = -0.92;
     rightLeg.add(rFoot);
     root.add(rightLeg);
 
-    // Jambe gauche (complète)
     const leftLeg = new THREE.Group();
     leftLeg.position.set(0.22, 0.92, 0);
-    const lThigh = makeCapsuleSegment(0.145, 0.13, 0.34, darkSuitMat);
+    const lThigh = makeLimbShell(0.15, 0.13, 0.38, darkSuitMat);
     lThigh.position.y = -0.22;
     leftLeg.add(lThigh);
     const lKnee = new THREE.Mesh(new THREE.SphereGeometry(0.095, 14, 12), darkJointMat);
     lKnee.position.y = -0.44;
     leftLeg.add(lKnee);
-    const lShin = makeCapsuleSegment(0.125, 0.11, 0.32, darkSuitMat);
+    const lShin = makeLimbShell(0.128, 0.11, 0.36, darkSuitMat);
     lShin.position.y = -0.66;
     leftLeg.add(lShin);
-    const lFoot = makeAnimatronicFoot(darkSuitMat, false);
+    const lFoot = makeDetailedFoot(darkSuitMat, false);
     lFoot.position.y = -0.92;
     leftLeg.add(lFoot);
     root.add(leftLeg);
 
-    // Torse pingouin noir + ventre blanc + côtes endo visibles
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.41, 22, 18), darkSuitMat);
-    torso.scale.set(0.98, 1.18, 0.8);
+    const torso = makeSculptedTorso(darkSuitMat, 1.0, 0.84);
     torso.position.y = 1.54;
     root.add(torso);
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), creamPlushMat);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.31, 20, 16), creamPlushMat);
     belly.scale.set(0.92, 1.18, 0.54);
-    belly.position.set(0, 1.48, 0.21);
+    belly.position.set(0, 1.48, 0.22);
     root.add(belly);
 
-    // Nœud papillon rouge sculpté
+    const neck = makeDetailedEndoLimb(0.2, 0.068);
+    neck.position.y = 2.04;
+    root.add(neck);
+
     const bowGrp = new THREE.Group();
-    bowGrp.position.set(0, 1.94, 0.3);
-    const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), redBowMat);
-    bowGrp.add(bowKnot);
-    [-0.12, 0.12].forEach((bx) => {
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.18, 12), redBowMat);
+    bowGrp.position.set(0, 1.94, 0.31);
+    bowGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.056, 12, 10), redBowMat));
+    [-0.125, 0.125].forEach((bx) => {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.19, 14), redBowMat);
       wing.rotation.z = bx < 0 ? -Math.PI / 2 : Math.PI / 2;
       wing.scale.set(1, 1, 0.45);
       wing.position.x = bx;
@@ -898,108 +1054,103 @@ window.AnimatronicManager = (function () {
     });
     root.add(bowGrp);
 
-    // Saxophone doré 3D courbé devant le torse jusqu'au bec !
+    // Saxophone doré 3D détaillé avec 6 touches en laiton !
     const sax = new THREE.Group();
     sax.position.set(-0.04, 1.66, 0.42);
-    const saxNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.036, 0.32, 12), brassMat);
+    const saxNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.036, 0.34, 14), brassMat);
     saxNeck.position.set(0.04, 0.22, -0.02);
     saxNeck.rotation.z = 0.22;
     sax.add(saxNeck);
-    const saxBody = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.058, 0.42, 14), brassMat);
+    const saxBody = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.06, 0.44, 16), brassMat);
     saxBody.position.set(0, -0.08, 0);
     saxBody.rotation.z = 0.12;
     sax.add(saxBody);
-    const saxCurve = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.048, 10, 16, Math.PI), brassMat);
+    for (let k = 0; k < 6; k++) {
+      const key = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.015, 8), teethMat);
+      key.rotation.x = Math.PI / 2;
+      key.position.set(0.01 - k * 0.008, 0.06 - k * 0.055, 0.052);
+      sax.add(key);
+    }
+    const saxCurve = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.048, 12, 18, Math.PI), brassMat);
     saxCurve.position.set(-0.1, -0.26, 0.02);
     saxCurve.rotation.z = Math.PI;
     sax.add(saxCurve);
-    const saxBell = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.22, 16, 1, true), brassMat);
+    const saxBell = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.23, 18, 1, true), brassMat);
     saxBell.position.set(-0.19, -0.14, 0.05);
     saxBell.rotation.z = 0.55;
     sax.add(saxBell);
     root.add(sax);
 
-    // Bras droit (normal) + Bras gauche (haut endo visible)
     const rightArm = new THREE.Group();
-    rightArm.position.set(-0.48, 1.84, 0);
-    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), darkSuitMat));
-    const rUpper = makeCapsuleSegment(0.11, 0.1, 0.28, darkSuitMat);
+    rightArm.position.set(-0.49, 1.84, 0);
+    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), darkSuitMat));
+    const rUpper = makeLimbShell(0.115, 0.1, 0.3, darkSuitMat);
     rUpper.position.y = -0.22;
     rightArm.add(rUpper);
-    const rFore = makeCapsuleSegment(0.105, 0.095, 0.28, darkSuitMat);
+    const rFore = makeLimbShell(0.105, 0.095, 0.3, darkSuitMat);
     rFore.position.y = -0.54;
     rightArm.add(rFore);
-    const rHand = makePaw(darkSuitMat, false);
+    const rHand = makeDetailedHand(darkSuitMat, false, false);
     rHand.position.y = -0.78;
     rightArm.add(rHand);
     root.add(rightArm);
 
     const leftArm = new THREE.Group();
-    leftArm.position.set(0.48, 1.84, 0);
-    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), darkSuitMat));
-    const lUpperEndo = makeEndoPipe(0.3, 0.05);
+    leftArm.position.set(0.49, 1.84, 0);
+    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 12), darkSuitMat));
+    const lUpperEndo = makeDetailedEndoLimb(0.32, 0.048);
     lUpperEndo.position.y = -0.22;
     leftArm.add(lUpperEndo);
-    const lFore = makeCapsuleSegment(0.105, 0.095, 0.28, darkSuitMat);
+    const lFore = makeLimbShell(0.105, 0.095, 0.3, darkSuitMat);
     lFore.position.y = -0.54;
     leftArm.add(lFore);
-    const lHand = makePaw(darkSuitMat, false);
+    const lHand = makeDetailedHand(darkSuitMat, false, false);
     lHand.position.y = -0.78;
     leftArm.add(lHand);
     root.add(leftArm);
 
-    // Tête de pingouin sculptée
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 2.24, 0);
 
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 20), darkSuitMat);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.34, 26, 22), darkSuitMat);
     skull.scale.set(1.04, 1.02, 0.96);
     skull.position.y = 0.1;
     headGroup.add(skull);
 
-    // Crâne fissuré (endo visible côté droit) + petit haut-de-forme incliné côté gauche
-    const endoDent = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), endoMetal);
+    const endoDent = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), endoMetal);
     endoDent.position.set(-0.18, 0.28, 0.08);
     headGroup.add(endoDent);
+    addCurvedWires(headGroup, -0.22, 0.34, 0.12, 0.8);
 
     const hatGrp = new THREE.Group();
     hatGrp.position.set(0.18, 0.44, 0);
     hatGrp.rotation.z = -0.32;
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.035, 16), hatMat);
-    hatGrp.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 16), hatMat);
+    hatGrp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.175, 0.175, 0.036, 18), hatMat));
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.132, 0.23, 18), hatMat);
     crown.position.y = 0.12;
     hatGrp.add(crown);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.132, 0.04, 16), redBowMat);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.134, 0.042, 18), redBowMat);
     band.position.y = 0.04;
     hatGrp.add(band);
     headGroup.add(hatGrp);
 
-    // Bec jaune sculpté + mâchoire inférieure articulée
-    const upperBeak = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.3, 16), beakMat);
+    const upperBeak = new THREE.Mesh(new THREE.ConeGeometry(0.195, 0.31, 18), beakMat);
     upperBeak.rotation.x = Math.PI / 2;
     upperBeak.scale.set(1.3, 1.0, 0.42);
     upperBeak.position.set(0, 0.02, 0.34);
     headGroup.add(upperBeak);
 
-    const jaw = new THREE.Group();
-    jaw.position.set(0, -0.04, 0.16);
-    const lowerBeak = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), beakMat);
-    lowerBeak.scale.set(1.25, 0.32, 1.1);
-    lowerBeak.position.set(0, -0.04, 0.14);
-    jaw.add(lowerBeak);
-    headGroup.add(jaw);
+    const jaw = addDoubleJaw(headGroup, beakMat, false);
 
-    // Yeux vairons : droit BLEU sur blanc, gauche ROUGE brillant !
-    const rEye = makeGlossyEye(0x3a86ff, 0xf2f4f8, false);
+    const rEye = makeFNAFEye('#3a86ff', '#f2f4f8', false, false);
     rEye.position.set(-0.135, 0.15, 0.25);
     headGroup.add(rEye);
 
-    const lEye = makeGlossyEye(0xff1e2b, 0x260508, true);
+    const lEye = makeFNAFEye('#ff1e2b', '#260508', true, true);
     lEye.position.set(0.135, 0.15, 0.25);
     headGroup.add(lEye);
 
-    const eyeLight = new THREE.PointLight(0xff1e2b, 0.85, 4.2);
+    const eyeLight = new THREE.PointLight(0xff1e2b, 0.88, 4.4);
     eyeLight.position.set(0.13, 0.16, 0.55);
     headGroup.add(eyeLight);
 
@@ -1033,10 +1184,7 @@ window.AnimatronicManager = (function () {
     let bestDist = Infinity;
     for (let i = 0; i < waypoints.length; i++) {
       const d = Math.hypot(waypoints[i].x - x, waypoints[i].z - z);
-      if (d < bestDist) {
-        bestDist = d;
-        best = i;
-      }
+      if (d < bestDist) { bestDist = d; best = i; }
     }
     return best;
   }
@@ -1049,7 +1197,6 @@ window.AnimatronicManager = (function () {
         id: 'shadowstrip',
         name: 'Shadowstrip (le chat tigré)',
         shortName: 'Shadowstrip',
-        imageUrl: 'assets/shadowstrip.jpg',
         builder: buildShadowstrip,
         startWp: 2,
         patrolWps: [0, 2, 4, 5, 3, 6],
@@ -1061,7 +1208,6 @@ window.AnimatronicManager = (function () {
         id: 'jazzy',
         name: 'Jazzy (le pingouin)',
         shortName: 'Jazzy',
-        imageUrl: 'assets/jazzy.jpg',
         builder: buildJazzy,
         startWp: 0,
         patrolWps: [0, 1, 8, 10, 4, 2],
@@ -1074,7 +1220,6 @@ window.AnimatronicManager = (function () {
         id: 'buddy',
         name: 'Buddy (le bon chien)',
         shortName: 'Buddy',
-        imageUrl: 'assets/buddy.jpg',
         builder: buildBuddy,
         startWp: 9,
         patrolWps: [9, 14, 10, 4, 5, 2],
@@ -1086,7 +1231,6 @@ window.AnimatronicManager = (function () {
         id: 'gravy',
         name: 'Gravy (le cochon)',
         shortName: 'Gravy',
-        imageUrl: 'assets/gravy.jpg',
         builder: buildGravy,
         startWp: 11,
         patrolWps: [11, 12, 3, 6, 5, 2],
@@ -1248,14 +1392,12 @@ window.AnimatronicManager = (function () {
           pos.z += (dirZ / len) * step;
           map.resolveCollision(pos, 0.55);
 
-          // Rotation 3D fluide dans la direction de marche
           const targetYaw = Math.atan2(dirX, dirZ);
           let diff = targetYaw - a.mesh.rotation.y;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           a.mesh.rotation.y += diff * Math.min(1, dt * 8);
 
-          // Animation mécanique 3D articulée + tics de tête typiques FNAF
           a.animPhase += dt * moveSpeed * 2.5;
           const swing = Math.sin(a.animPhase) * 0.44;
           a.parts.leftLeg.rotation.x = swing;
@@ -1286,7 +1428,6 @@ window.AnimatronicManager = (function () {
     return { list, alertSound, update, dispose };
   }
 
-  // Vitrine 3D temps réel sur la scène pour l'écran titre (façon FNAF 1 !)
   function createTitleShowcase(scene) {
     const grp = new THREE.Group();
     const s = buildShadowstrip();
