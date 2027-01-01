@@ -30,6 +30,18 @@
   const dossierTitle = document.getElementById('dossier-title');
   const dossierBody = document.getElementById('dossier-body');
   const gamepadBadge = document.getElementById('gamepad-badge');
+  const titlePadStatus = document.getElementById('title-pad-status');
+  const gamepadModal = document.getElementById('gamepad-modal');
+  const padNameDisplay = document.getElementById('pad-name-display');
+  const padSelect = document.getElementById('pad-select');
+  const padProfile = document.getElementById('pad-profile');
+  const padSensInput = document.getElementById('pad-sens');
+  const padSensVal = document.getElementById('pad-sens-val');
+  const padInvertY = document.getElementById('pad-invert-y');
+  const dotLeftStick = document.getElementById('dot-left-stick');
+  const dotRightStick = document.getElementById('dot-right-stick');
+  const padLastBtn = document.getElementById('pad-last-btn');
+  const padControlsRecap = document.getElementById('pad-controls-recap');
 
   const hudNight = document.getElementById('hud-night');
   const hudRoom = document.getElementById('hud-room');
@@ -125,35 +137,141 @@
   const keys = {};
   let interactJustPressed = false;
 
-  // État Manette (Gamepad API)
+  // État Manette Universelle (Xbox, PS4/PS5, Switch, USB/Bluetooth générique)
   const prevPadButtons = [];
   let gamepadConnected = false;
+  let activePadIndex = 0;
+  let padSens = 1.0;
+  let invertPadY = false;
+  let padModalOpen = false;
 
-  window.addEventListener('gamepadconnected', () => {
+  const PROFILE_LABELS = {
+    xbox: {
+      recap: '<b>Stick G</b> Bouger · <b>Stick D</b> Regarder · <b>A</b> Interagir · <b>B</b> Masque · <b>R2/L1</b> Lampe · <b>Y</b> Caméras · <b>View</b> Carte',
+      btns: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'Haut', 'Bas', 'Gauche', 'Droite']
+    },
+    playstation: {
+      recap: '<b>Stick G</b> Bouger · <b>Stick D</b> Regarder · <b>✕</b> Interagir · <b>○</b> Masque · <b>R2/L1</b> Lampe · <b>△</b> Caméras · <b>Share</b> Carte',
+      btns: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3', 'Haut', 'Bas', 'Gauche', 'Droite']
+    },
+    switch: {
+      recap: '<b>Stick G</b> Bouger · <b>Stick D</b> Regarder · <b>B</b> Interagir · <b>A</b> Masque · <b>ZR/L</b> Lampe · <b>X</b> Caméras · <b>-</b> Carte',
+      btns: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '-', '+', 'L3', 'R3', 'Haut', 'Bas', 'Gauche', 'Droite']
+    },
+    generic: {
+      recap: '<b>Stick G</b> Bouger · <b>Stick D</b> Regarder · <b>Btn 0</b> Interagir · <b>Btn 1</b> Masque · <b>Btn 4/7</b> Lampe · <b>Btn 3</b> Caméras · <b>Btn 8</b> Carte',
+      btns: ['Btn 0', 'Btn 1', 'Btn 2', 'Btn 3', 'Btn 4', 'Btn 5', 'Btn 6', 'Btn 7', 'Btn 8', 'Btn 9', 'L3', 'R3', 'Haut', 'Bas', 'Gauche', 'Droite']
+    }
+  };
+
+  function updatePadProfileUI() {
+    const p = PROFILE_LABELS[padProfile.value] || PROFILE_LABELS.xbox;
+    padControlsRecap.innerHTML = p.recap;
+  }
+
+  function scanGamepads() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const connected = [];
+    for (let i = 0; i < pads.length; i++) {
+      if (pads[i] && pads[i].connected) connected.push(pads[i]);
+    }
+
+    padSelect.innerHTML = '';
+    if (connected.length === 0) {
+      gamepadConnected = false;
+      gamepadBadge.classList.add('hidden');
+      padSelect.innerHTML = '<option value="0">Aucune manette détectée</option>';
+      padNameDisplay.textContent = "En attente d'une manette (appuie sur un bouton)...";
+      titlePadStatus.textContent = "⚪ Aucune manette détectée — Clique sur « Connecter une manette » ou appuie sur un bouton";
+      titlePadStatus.classList.remove('connected');
+      return null;
+    }
+
     gamepadConnected = true;
     gamepadBadge.classList.remove('hidden');
-    showToast('🎮 Manette détectée et prête !', 3.0);
+    connected.forEach((p) => {
+      const opt = document.createElement('option');
+      opt.value = String(p.index);
+      opt.textContent = `#${p.index + 1} — ${p.id}`;
+      padSelect.appendChild(opt);
+    });
+
+    let chosen = connected.find((p) => p.index === activePadIndex) || connected[0];
+    activePadIndex = chosen.index;
+    padSelect.value = String(chosen.index);
+
+    // Détection automatique du type de manette (PS / Switch / Xbox / Générique)
+    const idLow = chosen.id.toLowerCase();
+    if (idLow.includes('dualshock') || idLow.includes('dualsense') || idLow.includes('playstation') || idLow.includes('054c')) {
+      padProfile.value = 'playstation';
+    } else if (idLow.includes('nintendo') || idLow.includes('switch') || idLow.includes('joy-con') || idLow.includes('057e')) {
+      padProfile.value = 'switch';
+    } else if (idLow.includes('xbox') || idLow.includes('xinput') || idLow.includes('045e')) {
+      padProfile.value = 'xbox';
+    } else if (chosen.mapping !== 'standard') {
+      padProfile.value = 'generic';
+    }
+    updatePadProfileUI();
+
+    padNameDisplay.textContent = `🟢 Connectée : ${chosen.id}`;
+    titlePadStatus.textContent = `🟢 Manette prête : ${chosen.id}`;
+    titlePadStatus.classList.add('connected');
+    return chosen;
+  }
+
+  window.addEventListener('gamepadconnected', () => {
+    const p = scanGamepads();
+    if (p) showToast(`🎮 Manette connectée : ${p.id.slice(0, 32)}`, 3.2);
   });
   window.addEventListener('gamepaddisconnected', () => {
-    gamepadConnected = false;
-    gamepadBadge.classList.add('hidden');
+    scanGamepads();
+    showToast('Manette déconnectée.', 2.4);
+  });
+
+  document.getElementById('btn-gamepad-setup').addEventListener('click', () => {
+    padModalOpen = true;
+    gamepadModal.classList.remove('hidden');
+    scanGamepads();
+    SoundEngine.playClick(true);
+  });
+  document.getElementById('btn-pad-scan').addEventListener('click', () => {
+    const p = scanGamepads();
+    SoundEngine.playClick(true);
+    if (!p) showToast("Appuie sur n'importe quel bouton de ta manette pour que le navigateur la voie !", 3.5);
+  });
+  document.getElementById('btn-pad-done').addEventListener('click', () => {
+    padModalOpen = false;
+    gamepadModal.classList.add('hidden');
+    SoundEngine.playClick(true);
+  });
+  padSelect.addEventListener('change', () => {
+    activePadIndex = parseInt(padSelect.value, 10) || 0;
+  });
+  padProfile.addEventListener('change', updatePadProfileUI);
+  padSensInput.addEventListener('input', () => {
+    padSens = parseFloat(padSensInput.value) || 1.0;
+    padSensVal.textContent = `${padSens.toFixed(1)}x`;
+  });
+  padInvertY.addEventListener('change', () => {
+    invertPadY = padInvertY.checked;
   });
 
   function pollGamepad(dt) {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    let pad = null;
-    for (let i = 0; i < pads.length; i++) {
-      if (pads[i] && pads[i].connected) {
-        pad = pads[i];
-        break;
+    let pad = pads[activePadIndex];
+    if (!pad || !pad.connected) {
+      pad = null;
+      for (let i = 0; i < pads.length; i++) {
+        if (pads[i] && pads[i].connected) {
+          pad = pads[i];
+          activePadIndex = i;
+          break;
+        }
       }
     }
     if (!pad) return { moveX: 0, moveY: 0, sprint: false };
 
-    if (!gamepadConnected) {
-      gamepadConnected = true;
-      gamepadBadge.classList.remove('hidden');
-    }
+    if (!gamepadConnected) scanGamepads();
 
     function btnPressed(idx) {
       const b = pad.buttons[idx];
@@ -163,6 +281,33 @@
       const cur = btnPressed(idx);
       const prev = !!prevPadButtons[idx];
       return cur && !prev;
+    }
+
+    // Sticks analogiques (compatible standard + générique USB axes 2/3 ou 2/5)
+    const dead = 0.16;
+    const rawLx = pad.axes[0] || 0;
+    const rawLy = pad.axes[1] || 0;
+    const rawRx = pad.axes[2] || 0;
+    const rawRy = (pad.axes.length > 3 ? pad.axes[3] : 0) || (pad.axes.length > 5 ? pad.axes[5] : 0);
+
+    const lx = Math.abs(rawLx) > dead ? rawLx : 0;
+    const ly = Math.abs(rawLy) > dead ? rawLy : 0;
+    const rx = Math.abs(rawRx) > dead ? rawRx : 0;
+    const ry = Math.abs(rawRy) > dead ? rawRy : 0;
+
+    // Mise à jour du testeur en direct dans le panneau manette
+    if (padModalOpen) {
+      dotLeftStick.style.transform = `translate(${(rawLx * 18).toFixed(1)}px, ${(rawLy * 18).toFixed(1)}px)`;
+      dotRightStick.style.transform = `translate(${(rawRx * 18).toFixed(1)}px, ${(rawRy * 18).toFixed(1)}px)`;
+      const names = (PROFILE_LABELS[padProfile.value] || PROFILE_LABELS.xbox).btns;
+      for (let i = 0; i < pad.buttons.length; i++) {
+        if (btnJustPressed(i)) {
+          padLastBtn.textContent = names[i] || `Bouton ${i}`;
+          SoundEngine.playClick(true);
+        }
+      }
+      for (let i = 0; i < pad.buttons.length; i++) prevPadButtons[i] = btnPressed(i);
+      return { moveX: 0, moveY: 0, sprint: false };
     }
 
     // Boutons menus / jeu
@@ -176,56 +321,30 @@
         gameState = 'playing';
       }
     } else if (gameState === 'playing') {
-      // A (0) ou X (2) -> Interagir [E]
-      if (btnJustPressed(0) || btnJustPressed(2)) {
-        interactJustPressed = true;
-      }
-      // B (1) ou L2 (6) -> Masque d'animatronique
-      if ((btnJustPressed(1) || btnJustPressed(6)) && !mapOpen && !camsOpen && !amaya.isHiding) {
-        setMask(!amaya.wearingMask);
-      }
-      // R2 (7) ou L1 (4) -> Lampe torche
-      if ((btnJustPressed(7) || btnJustPressed(4)) && !mapOpen && !camsOpen && !amaya.wearingMask && !amaya.isHiding) {
-        toggleFlashlight();
-      }
-      // Y / Triangle (3) -> Caméras de la pizzeria
-      if (btnJustPressed(3)) {
-        toggleCameras();
-      }
-      // Select / View (8) -> Carte
-      if (btnJustPressed(8)) {
-        toggleMap();
-      }
-      // Start / Options (9) -> Pause
+      if (btnJustPressed(0) || btnJustPressed(2)) interactJustPressed = true;
+      if ((btnJustPressed(1) || btnJustPressed(6)) && !mapOpen && !camsOpen && !amaya.isHiding) setMask(!amaya.wearingMask);
+      if ((btnJustPressed(7) || btnJustPressed(4)) && !mapOpen && !camsOpen && !amaya.wearingMask && !amaya.isHiding) toggleFlashlight();
+      if (btnJustPressed(3)) toggleCameras();
+      if (btnJustPressed(8)) toggleMap();
       if (btnJustPressed(9)) {
         gameState = 'paused';
         pauseScreen.classList.remove('hidden');
       }
-      // D-Pad Gauche (14) / Droite (15) -> Changer de caméra
       if (camsOpen) {
         if (btnJustPressed(14)) selectCamera((currentCamIdx + map.securityCameras.length - 1) % map.securityCameras.length);
         if (btnJustPressed(15)) selectCamera((currentCamIdx + 1) % map.securityCameras.length);
       }
     }
 
-    // Sauvegarder état boutons pour frame suivante
-    for (let i = 0; i < pad.buttons.length; i++) {
-      prevPadButtons[i] = btnPressed(i);
-    }
-
-    // Sticks analogiques (deadzone 0.18)
-    const dead = 0.18;
-    const lx = Math.abs(pad.axes[0] || 0) > dead ? pad.axes[0] : 0;
-    const ly = Math.abs(pad.axes[1] || 0) > dead ? pad.axes[1] : 0;
-    const rx = Math.abs(pad.axes[2] || 0) > dead ? pad.axes[2] : 0;
-    const ry = Math.abs(pad.axes[3] || 0) > dead ? pad.axes[3] : 0;
+    for (let i = 0; i < pad.buttons.length; i++) prevPadButtons[i] = btnPressed(i);
 
     if (gameState === 'playing' && !mapOpen && !camsOpen) {
-      amaya.yaw -= rx * 2.4 * dt;
-      amaya.pitch = Math.max(-1.25, Math.min(1.25, amaya.pitch - ry * 1.8 * dt));
+      amaya.yaw -= rx * 2.4 * padSens * dt;
+      const yDir = invertPadY ? 1 : -1;
+      amaya.pitch = Math.max(-1.25, Math.min(1.25, amaya.pitch + ry * 1.8 * padSens * yDir * dt));
     }
 
-    const sprint = btnPressed(10) || btnPressed(5); // L3 ou R1/RB
+    const sprint = btnPressed(10) || btnPressed(5);
     return { moveX: lx, moveY: -ly, sprint };
   }
 

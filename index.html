@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Seven Nights at Shadowstrip — V2 FNAF 3D</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <!-- Rendu 3D Three.js (vue 1ère personne d'Amaya OU caméra CCTV en direct) -->
@@ -179,6 +179,78 @@
       <div class="title-actions">
         <button id="btn-start" class="primary-btn">NOUVELLE NUIT</button>
         <button id="btn-continue" class="save-btn hidden">CHARGER LA SAUVEGARDE</button>
+        <button id="btn-gamepad-setup" class="pad-btn">🎮 CONNECTER UNE MANETTE</button>
+      </div>
+      <div id="title-pad-status" class="title-pad-status">
+        ⚪ Aucune manette détectée — Clique sur « Connecter une manette » ou appuie sur un bouton de ta manette
+      </div>
+    </div>
+  </div>
+
+  <!-- Fenêtre de Connexion & Test Manette Universelle (Xbox, PS4/PS5, Switch, USB/Bluetooth) -->
+  <div id="gamepad-modal" class="screen hidden">
+    <div class="modal-box pad-modal">
+      <div class="vhs-tag">CONFIGURATION MANETTE UNIVERSELLE</div>
+      <h2>🎮 MANETTE</h2>
+      <p id="pad-detect-msg">
+        Branche ta manette en <b>USB</b> ou connecte-la en <b>Bluetooth</b> (Xbox, PlayStation, Switch, PC générique),
+        puis <b>appuie sur n'importe quel bouton</b> de ta manette pour l'activer !
+      </p>
+
+      <div class="pad-status-card" id="pad-status-card">
+        <div class="pad-row">
+          <span>Statut :</span>
+          <strong id="pad-name-display">En attente d'une manette...</strong>
+        </div>
+        <div class="pad-row">
+          <label for="pad-select">Manette active :</label>
+          <select id="pad-select">
+            <option value="0">Aucune manette détectée</option>
+          </select>
+        </div>
+        <div class="pad-row">
+          <label for="pad-profile">Type de manette :</label>
+          <select id="pad-profile">
+            <option value="xbox">Xbox / PC Standard (A, B, X, Y)</option>
+            <option value="playstation">PlayStation PS4 / PS5 (✕, ○, □, △)</option>
+            <option value="switch">Nintendo Switch (B, A, Y, X)</option>
+            <option value="generic">Manette générique USB / Bluetooth</option>
+          </select>
+        </div>
+        <div class="pad-row">
+          <label for="pad-sens">Sensibilité caméra : <b id="pad-sens-val">1.0x</b></label>
+          <input type="range" id="pad-sens" min="0.5" max="2.0" step="0.1" value="1.0" />
+        </div>
+        <div class="pad-row">
+          <label><input type="checkbox" id="pad-invert-y" /> Inverser l'axe vertical (regarder haut/bas)</label>
+        </div>
+      </div>
+
+      <div class="pad-live-tester">
+        <div class="tester-title">TEST EN DIRECT DES STICKS & BOUTONS</div>
+        <div class="tester-grid">
+          <div class="stick-box">
+            <span>Stick Gauche</span>
+            <div class="stick-arena"><div class="stick-dot" id="dot-left-stick"></div></div>
+          </div>
+          <div class="stick-box">
+            <span>Stick Droit</span>
+            <div class="stick-arena"><div class="stick-dot" id="dot-right-stick"></div></div>
+          </div>
+          <div class="btn-readout">
+            <span>Dernier bouton :</span>
+            <strong id="pad-last-btn">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="pad-controls-recap" id="pad-controls-recap">
+        <b>Stick G</b> Bouger · <b>Stick D</b> Regarder · <b>A</b> Interagir · <b>B</b> Masque · <b>R2</b> Lampe · <b>Y</b> Caméras · <b>Select</b> Carte
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-pad-scan" class="secondary-btn">🔄 RECHERCHER MANETTE</button>
+        <button id="btn-pad-done" class="save-btn">✓ VALIDER</button>
       </div>
     </div>
   </div>
@@ -227,6 +299,6 @@
   <script src="js/textures.js?v=5"></script>
   <script src="js/map.js?v=5"></script>
   <script src="js/animatronics.js?v=8"></script>
-  <script src="js/game.js?v=8"></script>
+  <script src="js/game.js?v=9"></script>
 </body>
 </html>
