@@ -17,8 +17,31 @@ window.AnimatronicManager = (function () {
     roughness: 0.18,
     metalness: 0.35
   });
+  // Bump map procédurale pour donner un vrai relief de peluche usée FNAF sous la lampe torche
+  function makePlushBumpMap() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4500; i++) {
+      const v = 90 + Math.floor(Math.random() * 80);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    return tex;
+  }
+  const plushBump = makePlushBumpMap();
+
   const creamPlushMat = new THREE.MeshStandardMaterial({
     color: 0xe2dad0,
+    bumpMap: plushBump,
+    bumpScale: 0.018,
     roughness: 0.86,
     metalness: 0.04
   });
@@ -152,18 +175,26 @@ window.AnimatronicManager = (function () {
 
   function makeGlossyEye(irisHex, scleraHex, glow) {
     const eye = new THREE.Group();
-    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 14), blackGlossMat);
+    const socket = new THREE.Mesh(new THREE.SphereGeometry(0.094, 16, 14), blackGlossMat);
     eye.add(socket);
     const ballMat = new THREE.MeshStandardMaterial({
       color: scleraHex,
-      roughness: 0.12,
-      metalness: 0.05,
+      roughness: 0.08,
+      metalness: 0.1,
       emissive: glow ? irisHex : 0x000000,
-      emissiveIntensity: glow ? 0.35 : 0
+      emissiveIntensity: glow ? 0.38 : 0
     });
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.072, 16, 14), ballMat);
     ball.position.z = 0.025;
     eye.add(ball);
+    // Paupière supérieure lourde typique FNAF
+    const eyelid = new THREE.Mesh(
+      new THREE.SphereGeometry(0.078, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.44),
+      darkJointMat
+    );
+    eyelid.position.z = 0.025;
+    eyelid.rotation.x = -0.25;
+    eye.add(eyelid);
     const iris = new THREE.Mesh(
       new THREE.SphereGeometry(0.042, 14, 12),
       new THREE.MeshBasicMaterial({ color: irisHex })
@@ -204,6 +235,8 @@ window.AnimatronicManager = (function () {
     const root = new THREE.Group();
     const furMat = new THREE.MeshStandardMaterial({
       map: makeWornPlushTexture('#cf8e3c', '#4e2d13', 'rgba(30,20,10,0.18)'),
+      bumpMap: plushBump,
+      bumpScale: 0.022,
       roughness: 0.82,
       metalness: 0.05
     });
@@ -414,6 +447,8 @@ window.AnimatronicManager = (function () {
     const root = new THREE.Group();
     const pinkMat = new THREE.MeshStandardMaterial({
       map: makeWornPlushTexture('#e69aa9', null, 'rgba(165, 22, 32, 0.22)'),
+      bumpMap: plushBump,
+      bumpScale: 0.02,
       roughness: 0.78,
       metalness: 0.05
     });
@@ -604,10 +639,14 @@ window.AnimatronicManager = (function () {
     const root = new THREE.Group();
     const tanMat = new THREE.MeshStandardMaterial({
       map: makeWornPlushTexture('#d69c4e', null, 'rgba(60,35,15,0.16)'),
+      bumpMap: plushBump,
+      bumpScale: 0.022,
       roughness: 0.84
     });
     const brownMat = new THREE.MeshStandardMaterial({
       map: makeWornPlushTexture('#964720', null, 'rgba(30,15,5,0.18)'),
+      bumpMap: plushBump,
+      bumpScale: 0.022,
       roughness: 0.84
     });
     const pinkCollar = new THREE.MeshStandardMaterial({ color: 0xd45d82, roughness: 0.5 });
@@ -785,6 +824,8 @@ window.AnimatronicManager = (function () {
     const root = new THREE.Group();
     const darkSuitMat = new THREE.MeshStandardMaterial({
       map: makeWornPlushTexture('#262830', null, 'rgba(90,95,105,0.14)'),
+      bumpMap: plushBump,
+      bumpScale: 0.02,
       roughness: 0.72,
       metalness: 0.12
     });
