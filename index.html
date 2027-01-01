@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Seven Nights at Shadowstrip — V2 FNAF 3D</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <!-- Rendu 3D Three.js (vue 1ère personne d'Amaya OU caméra CCTV en direct) -->
@@ -92,6 +92,7 @@
       <div class="quick-buttons">
         <button id="btn-toggle-cams" class="cam-hud-btn">📹 CAMÉRAS [V / △]</button>
         <button id="btn-toggle-map" class="map-hud-btn">🗺️ CARTE [M / TAB]</button>
+        <button id="btn-toggle-touch" class="map-hud-btn">📱 TACTILE</button>
       </div>
       <div class="controls-hint">
         <span><b>ZQSD / Stick G</b> Bouger</span>
@@ -99,6 +100,33 @@
         <span><b>Espace / Clic D / B</b> Masque</span>
         <span><b>E / A</b> Dossier / Cachette / Save</span>
         <span><b>V / △</b> Caméras en direct</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contrôles Tactiles pour Téléphone & Tablette -->
+  <div id="touch-controls" class="hidden">
+    <!-- Joystick virtuel gauche (se déplacer) -->
+    <div id="touch-joy-zone">
+      <div id="touch-joy-base">
+        <div id="touch-joy-knob"></div>
+      </div>
+    </div>
+
+    <!-- Bouton Pause mobile en haut au centre -->
+    <button id="touch-btn-pause" class="touch-mini-btn">⏸ PAUSE</button>
+
+    <!-- Boutons d'action à droite -->
+    <div id="touch-actions">
+      <div class="touch-row">
+        <button id="touch-btn-cams" class="t-btn t-cam">📹<span>CAMS</span></button>
+        <button id="touch-btn-map" class="t-btn t-map">🗺️<span>CARTE</span></button>
+        <button id="touch-btn-sprint" class="t-btn t-sprint">🏃<span>COURIR</span></button>
+      </div>
+      <div class="touch-row">
+        <button id="touch-btn-light" class="t-btn t-light">🔦<span>LAMPE</span></button>
+        <button id="touch-btn-mask" class="t-btn t-mask">🎭<span>MASQUE</span></button>
+        <button id="touch-btn-interact" class="t-btn t-interact">✋<span>ACTION</span></button>
       </div>
     </div>
   </div>
@@ -300,6 +328,6 @@
   <script src="js/textures.js?v=5"></script>
   <script src="js/map.js?v=5"></script>
   <script src="js/animatronics.js?v=10"></script>
-  <script src="js/game.js?v=10"></script>
+  <script src="js/game.js?v=11"></script>
 </body>
 </html>

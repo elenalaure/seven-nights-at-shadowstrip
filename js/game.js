@@ -42,6 +42,10 @@
   const dotRightStick = document.getElementById('dot-right-stick');
   const padLastBtn = document.getElementById('pad-last-btn');
   const padControlsRecap = document.getElementById('pad-controls-recap');
+  const touchControls = document.getElementById('touch-controls');
+  const touchJoyZone = document.getElementById('touch-joy-zone');
+  const touchJoyKnob = document.getElementById('touch-joy-knob');
+  const touchBtnSprint = document.getElementById('touch-btn-sprint');
 
   const hudNight = document.getElementById('hud-night');
   const hudRoom = document.getElementById('hud-room');
@@ -142,6 +146,156 @@
 
   const keys = {};
   let interactJustPressed = false;
+
+  // === CONTRÔLES TACTILES TÉLÉPHONE / TABLETTE ===
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.innerWidth <= 920);
+  let touchControlsEnabled = isTouchDevice;
+  const touchState = { moveX: 0, moveY: 0, sprint: false };
+  let joyTouchId = null;
+  let joyCenterX = 0;
+  let joyCenterY = 0;
+  let lookTouchId = null;
+  let lastLookX = 0;
+  let lastLookY = 0;
+
+  function syncTouchControlsVisibility() {
+    const show = touchControlsEnabled && gameState === 'playing';
+    touchControls.classList.toggle('hidden', !show);
+  }
+
+  document.getElementById('btn-toggle-touch').addEventListener('click', (e) => {
+    e.stopPropagation();
+    touchControlsEnabled = !touchControlsEnabled;
+    syncTouchControlsVisibility();
+    SoundEngine.playClick(touchControlsEnabled);
+  });
+
+  // Joystick virtuel gauche
+  touchJoyZone.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (joyTouchId !== null) return;
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
+    const rect = touchJoyZone.getBoundingClientRect();
+    joyCenterX = rect.left + rect.width / 2;
+    joyCenterY = rect.top + rect.height / 2;
+    updateJoystick(t.clientX, t.clientY);
+  }, { passive: false });
+
+  touchJoyZone.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) {
+        updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+        break;
+      }
+    }
+  }, { passive: false });
+
+  function resetJoystick() {
+    joyTouchId = null;
+    touchState.moveX = 0;
+    touchState.moveY = 0;
+    touchJoyKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  touchJoyZone.addEventListener('touchend', (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyTouchId) { resetJoystick(); break; }
+    }
+  });
+  touchJoyZone.addEventListener('touchcancel', resetJoystick);
+
+  function updateJoystick(cx, cy) {
+    const maxR = 44;
+    let dx = cx - joyCenterX;
+    let dy = cy - joyCenterY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    touchJoyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+    touchState.moveX = dx / maxR;
+    touchState.moveY = -dy / maxR;
+  }
+
+  // Glisser le doigt sur l'écran 3D pour regarder autour
+  renderer.domElement.addEventListener('touchstart', (e) => {
+    if (gameState !== 'playing' || mapOpen || camsOpen) return;
+    if (lookTouchId !== null) return;
+    const t = e.changedTouches[0];
+    lookTouchId = t.identifier;
+    lastLookX = t.clientX;
+    lastLookY = t.clientY;
+  }, { passive: true });
+
+  renderer.domElement.addEventListener('touchmove', (e) => {
+    if (gameState !== 'playing' || mapOpen || camsOpen) return;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === lookTouchId) {
+        e.preventDefault();
+        const dx = t.clientX - lastLookX;
+        const dy = t.clientY - lastLookY;
+        lastLookX = t.clientX;
+        lastLookY = t.clientY;
+        amaya.yaw -= dx * 0.0055;
+        amaya.pitch = Math.max(-1.25, Math.min(1.25, amaya.pitch - dy * 0.0045));
+        break;
+      }
+    }
+  }, { passive: false });
+
+  renderer.domElement.addEventListener('touchend', (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === lookTouchId) { lookTouchId = null; break; }
+    }
+  });
+  renderer.domElement.addEventListener('touchcancel', () => { lookTouchId = null; });
+
+  // Helper boutons tactiles (supporte tactile + clic souris)
+  function bindTouchAction(id, fn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      fn();
+    }, { passive: false });
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fn();
+    });
+  }
+
+  bindTouchAction('touch-btn-interact', () => {
+    if (gameState === 'playing') interactJustPressed = true;
+  });
+  bindTouchAction('touch-btn-mask', () => {
+    if (gameState === 'playing' && !mapOpen && !camsOpen && !amaya.isHiding) setMask(!amaya.wearingMask);
+  });
+  bindTouchAction('touch-btn-light', () => {
+    if (gameState === 'playing' && !mapOpen && !camsOpen && !amaya.wearingMask && !amaya.isHiding) toggleFlashlight();
+  });
+  bindTouchAction('touch-btn-cams', () => {
+    if (gameState === 'playing') toggleCameras();
+  });
+  bindTouchAction('touch-btn-map', () => {
+    if (gameState === 'playing') toggleMap();
+  });
+  bindTouchAction('touch-btn-sprint', () => {
+    touchState.sprint = !touchState.sprint;
+    touchBtnSprint.classList.toggle('active', touchState.sprint);
+    SoundEngine.playClick(touchState.sprint);
+  });
+  bindTouchAction('touch-btn-pause', () => {
+    if (gameState === 'playing') {
+      gameState = 'paused';
+      syncTouchControlsVisibility();
+      pauseScreen.classList.remove('hidden');
+    }
+  });
 
   // État Manette Universelle (Xbox, PS4/PS5, Switch, USB/Bluetooth générique)
   const prevPadButtons = [];
@@ -558,10 +712,12 @@
     crosshair.classList.remove('hidden');
 
     gameState = 'playing';
+    syncTouchControlsVisibility();
     requestLock();
   }
 
   function requestLock() {
+    if (isTouchDevice || touchControlsEnabled) return;
     if (renderer.domElement.requestPointerLock) {
       renderer.domElement.requestPointerLock();
     }
@@ -585,6 +741,7 @@
 
     scareAnim = anim;
     scareTimer = 1.15;
+    syncTouchControlsVisibility();
     SoundEngine.playJumpscare();
     if (document.pointerLockElement) document.exitPointerLock();
   }
@@ -617,6 +774,7 @@
       btnNextNight.classList.add('hidden');
     }
     victoryScreen.classList.remove('hidden');
+    syncTouchControlsVisibility();
   }
 
   // === BOUTONS UI ===
@@ -641,6 +799,7 @@
   document.getElementById('btn-resume').addEventListener('click', () => {
     pauseScreen.classList.add('hidden');
     gameState = 'playing';
+    syncTouchControlsVisibility();
     requestLock();
   });
   document.getElementById('btn-retry').addEventListener('click', () => startNight(selectedNight, null));
@@ -682,6 +841,7 @@
     jumpscareOverlay.classList.add('hidden');
     maskOverlay.classList.remove('wearing');
     titleScreen.classList.remove('hidden');
+    syncTouchControlsVisibility();
     refreshSaveButtons();
     SoundEngine.setAmbienceVolume(0.03);
   }
@@ -995,7 +1155,7 @@
         if (maskValEl) maskValEl.textContent = '30s';
       }
 
-      // Déplacement d'Amaya (Clavier + Manette)
+      // Déplacement d'Amaya (Clavier + Manette + Tactile Téléphone)
       let isMoving = false;
       let isSprinting = false;
 
@@ -1003,12 +1163,12 @@
         const kbForward = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
         const kbRight = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
 
-        const moveForward = Math.max(-1, Math.min(1, kbForward + padInput.moveY));
-        const moveRight = Math.max(-1, Math.min(1, kbRight + padInput.moveX));
+        const moveForward = Math.max(-1, Math.min(1, kbForward + padInput.moveY + touchState.moveY));
+        const moveRight = Math.max(-1, Math.min(1, kbRight + padInput.moveX + touchState.moveX));
 
         if (Math.abs(moveForward) > 0.05 || Math.abs(moveRight) > 0.05) {
           isMoving = true;
-          const wantsSprint = !amaya.wearingMask && (keys['ShiftLeft'] || keys['ShiftRight'] || padInput.sprint) && amaya.stamina > 8;
+          const wantsSprint = !amaya.wearingMask && (keys['ShiftLeft'] || keys['ShiftRight'] || padInput.sprint || touchState.sprint) && amaya.stamina > 8;
           isSprinting = wantsSprint;
           const speed = amaya.wearingMask ? 1.5 : isSprinting ? 6.4 : 3.8;
 
