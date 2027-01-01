@@ -52,6 +52,8 @@
   const batteryVal = document.getElementById('battery-val');
   const staminaBar = document.getElementById('stamina-bar');
   const maskAirBar = document.getElementById('mask-air-bar');
+  const maskStatusText = document.querySelector('.mask-status-text');
+  const maskValEl = document.getElementById('mask-val');
   const gameoverReason = document.getElementById('gameover-reason');
   const victoryTitle = document.getElementById('victory-title');
   const victoryDesc = document.getElementById('victory-desc');
@@ -108,13 +110,17 @@
   let gameState = 'title'; // title, playing, paused, jumpscare, gameover, victory
   let animManager = null;
 
+  const MASK_MAX_TIME = 30.0;   // 30 secondes d'utilisation max
+  const MASK_COOLDOWN_TIME = 5.0; // 5 secondes d'attente après utilisation
+
   const amaya = {
     pos: new THREE.Vector3(0, 1.7, 12.2),
     yaw: 0,
     pitch: 0,
     battery: 100,
     stamina: 100,
-    maskAir: 100,
+    maskTimeLeft: MASK_MAX_TIME,
+    maskCooldown: 0,
     flashlightOn: true,
     wearingMask: false,
     isHiding: false,
@@ -415,14 +421,22 @@
   }
 
   function setMask(on) {
-    if (on && amaya.maskAir < 12) {
-      showToast("Amaya manque d'air ! Attends un peu.", 2.0);
-      return;
+    if (on) {
+      if (amaya.maskCooldown > 0) {
+        showToast(`Masque en recharge : attends encore ${amaya.maskCooldown.toFixed(1)}s !`, 1.8);
+        return;
+      }
+      amaya.wearingMask = true;
+      amaya.maskTimeLeft = MASK_MAX_TIME;
+      amaya.flashlightOn = false;
+      maskOverlay.classList.add('wearing');
+      SoundEngine.playMaskToggle(true);
+    } else if (amaya.wearingMask) {
+      amaya.wearingMask = false;
+      amaya.maskCooldown = MASK_COOLDOWN_TIME;
+      maskOverlay.classList.remove('wearing');
+      SoundEngine.playMaskToggle(false);
     }
-    amaya.wearingMask = on;
-    maskOverlay.classList.toggle('wearing', on);
-    SoundEngine.playMaskToggle(on);
-    if (on) amaya.flashlightOn = false;
   }
 
   function selectCamera(idx) {
@@ -499,7 +513,8 @@
     }
     amaya.pitch = 0;
     amaya.stamina = 100;
-    amaya.maskAir = 100;
+    amaya.maskTimeLeft = MASK_MAX_TIME;
+    amaya.maskCooldown = 0;
     amaya.flashlightOn = true;
 
     const savedIds = saveData ? saveData.collectedIds : [];
@@ -953,18 +968,32 @@
 
       const drainScale = animManager ? animManager.diff.drainScale : 1;
 
-      // Gestion du masque (consommation augmente légèrement chaque nuit)
+      // Gestion du masque : 30 secondes max d'utilisation, puis 5 secondes d'attente obligatoire
       if (amaya.wearingMask) {
-        amaya.maskAir = Math.max(0, amaya.maskAir - 13 * drainScale * dt);
+        amaya.maskTimeLeft = Math.max(0, amaya.maskTimeLeft - dt);
         SoundEngine.playMaskBreath(dt);
-        if (amaya.maskAir <= 0) {
+        maskAirBar.style.width = `${(amaya.maskTimeLeft / MASK_MAX_TIME) * 100}%`;
+        if (maskValEl) maskValEl.textContent = `${Math.ceil(amaya.maskTimeLeft)}s`;
+        if (maskStatusText) {
+          maskStatusText.textContent = `MASQUE ACTIF (${amaya.maskTimeLeft.toFixed(1)}s) — PROTÉGÉE DE TOUS LES ANIMATRONIQUES [ESPACE / B]`;
+        }
+        if (amaya.maskTimeLeft <= 0) {
           setMask(false);
-          showToast("Amaya a dû retirer son masque pour respirer !", 2.4);
+          showToast('Durée du masque écoulée (30s) ! Attends 5 secondes avant de le remettre.', 3.0);
+        }
+      } else if (amaya.maskCooldown > 0) {
+        amaya.maskCooldown = Math.max(0, amaya.maskCooldown - dt);
+        const pct = ((MASK_COOLDOWN_TIME - amaya.maskCooldown) / MASK_COOLDOWN_TIME) * 100;
+        maskAirBar.style.width = `${pct}%`;
+        if (maskValEl) maskValEl.textContent = `-${amaya.maskCooldown.toFixed(1)}s`;
+        if (amaya.maskCooldown <= 0) {
+          amaya.maskTimeLeft = MASK_MAX_TIME;
+          showToast('Masque prêt ! (30s disponibles)', 1.8);
         }
       } else {
-        amaya.maskAir = Math.min(100, amaya.maskAir + 18 * dt);
+        maskAirBar.style.width = '100%';
+        if (maskValEl) maskValEl.textContent = '30s';
       }
-      maskAirBar.style.width = `${amaya.maskAir}%`;
 
       // Déplacement d'Amaya (Clavier + Manette)
       let isMoving = false;

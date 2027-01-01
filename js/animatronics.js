@@ -879,7 +879,7 @@ window.AnimatronicManager = (function () {
         activationDelay: 22 * diff.delayFactor,
         stunnedByFlashlight: false,
         soundRadiusBonus: 4,
-        maskResistant: night >= 4 // À partir de la Nuit 4, Gravy se méfie du masque : mieux vaut un casier !
+        maskResistant: false // Le masque protège contre TOUS les animatroniques !
       }
     ];
 
@@ -959,7 +959,8 @@ window.AnimatronicManager = (function () {
         }
         if (a.stunTimer > 0) a.stunTimer -= dt;
 
-        const maskEffective = wearingMask && !playerMoving && !a.spec.maskResistant;
+        // Le masque protège Amaya contre TOUTES les attaques des 4 animatroniques !
+        const maskEffective = wearingMask;
 
         if (a.state === 'fooled') {
           a.fooledTimer -= dt;
