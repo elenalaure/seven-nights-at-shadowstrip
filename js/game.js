@@ -46,6 +46,12 @@
   const touchJoyZone = document.getElementById('touch-joy-zone');
   const touchJoyKnob = document.getElementById('touch-joy-knob');
   const touchBtnSprint = document.getElementById('touch-btn-sprint');
+  const bossHud = document.getElementById('boss-hud');
+  const bossHpText = document.getElementById('boss-hp-text');
+  const bossHpBar = document.getElementById('boss-hp-bar');
+  const weaponBar = document.getElementById('weapon-bar');
+  const weaponSlots = document.querySelectorAll('.weapon-slot');
+  const btnUseWeapon = document.getElementById('btn-use-weapon');
 
   const hudNight = document.getElementById('hud-night');
   const hudRoom = document.getElementById('hud-room');
@@ -138,6 +144,10 @@
   let currentCamIdx = 0;
   let nightElapsed = 0;
   let collectedCount = 0;
+  let currentMission = null;
+  let pendingVictoryTimer = 0;
+  let selectedWeapon = 0; // 0: Pistolet à eau, 1: Scie, 2: Pelle (trou)
+  let weaponCooldown = 0;
   let toastTimer = 0;
   let dossierPopupTimer = 0;
 
@@ -481,7 +491,15 @@
         gameState = 'playing';
       }
     } else if (gameState === 'playing') {
-      if (btnJustPressed(0) || btnJustPressed(2)) interactJustPressed = true;
+      if (btnJustPressed(0)) interactJustPressed = true;
+      if (btnJustPressed(2)) {
+        if (selectedNight === 7) useSelectedWeapon();
+        else interactJustPressed = true;
+      }
+      if (selectedNight === 7 && !camsOpen) {
+        if (btnJustPressed(12)) selectWeapon((selectedWeapon + 2) % 3);
+        if (btnJustPressed(13)) selectWeapon((selectedWeapon + 1) % 3);
+      }
       if ((btnJustPressed(1) || btnJustPressed(6)) && !mapOpen && !camsOpen && !amaya.isHiding) setMask(!amaya.wearingMask);
       if ((btnJustPressed(7) || btnJustPressed(4)) && !mapOpen && !camsOpen && !amaya.wearingMask && !amaya.isHiding) toggleFlashlight();
       if (btnJustPressed(3)) toggleCameras();
@@ -540,8 +558,11 @@
   function refreshSaveButtons() {
     const saved = readSave();
     if (saved) {
+      const mTotal = NightMissions.get(saved.night).items.length;
       btnContinue.classList.remove('hidden');
-      btnContinue.textContent = `CHARGER SAUVEGARDE (NUIT ${saved.night} - ${saved.collectedIds.length}/5)`;
+      btnContinue.textContent = mTotal > 0
+        ? `CHARGER SAUVEGARDE (NUIT ${saved.night} - ${saved.collectedIds.length}/${mTotal})`
+        : `CHARGER SAUVEGARDE (NUIT ${saved.night})`;
       btnLoadSave.classList.remove('hidden');
     } else {
       btnContinue.classList.add('hidden');
@@ -565,14 +586,111 @@
   }
 
   function updateObjectiveUI() {
-    if (collectedCount < 5) {
+    if (!currentMission) return;
+    if (currentMission.isBossNight) {
       hudObjective.classList.remove('done');
-      hudObjective.innerHTML = `Dossiers Top Secret : <span id="hud-file-count">${collectedCount}/5</span>`;
+      hudObjective.innerHTML = '⚔️ Utilise tes armes [1/2/3 + R] pour blesser les animatroniques et vaincre <b>SPRINT RAP</b> !';
+      return;
+    }
+    const total = currentMission.items.length;
+    if (collectedCount < total) {
+      hudObjective.classList.remove('done');
+      hudObjective.innerHTML = `${currentMission.itemLabel} : <span id="hud-file-count">${collectedCount}/${total}</span>`;
     } else {
       hudObjective.classList.add('done');
-      hudObjective.innerHTML = "⚡ 5/5 Dossiers ! Retourne au <b>BUREAU D'ENTRÉE</b> [E] !";
+      hudObjective.innerHTML = '✓ Objectif terminé ! Passage à la nuit suivante...';
     }
   }
+
+  function updateBossUI() {
+    if (!animManager || selectedNight !== 7) return;
+    const boss = animManager.list.find((a) => a.spec.isBoss);
+    if (!boss) return;
+    bossHpText.textContent = `${boss.hp}/${boss.maxHp} PV`;
+    bossHpBar.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+  }
+
+  function selectWeapon(idx) {
+    selectedWeapon = idx;
+    weaponSlots.forEach((s) => s.classList.toggle('active', parseInt(s.dataset.weapon, 10) === idx));
+    SoundEngine.playClick(true);
+  }
+
+  function useSelectedWeapon() {
+    if (gameState !== 'playing' || selectedNight !== 7 || mapOpen || camsOpen || amaya.isHiding) return;
+    if (weaponCooldown > 0) {
+      showToast(`Arme en recharge (${weaponCooldown.toFixed(1)}s)...`, 1.2);
+      return;
+    }
+
+    // Arme 2 : Pelle -> Creuser un trou piégé 3D devant Amaya
+    if (selectedWeapon === 2) {
+      if (map.traps.filter((t) => !t.triggered).length >= 4) {
+        showToast('Tu as déjà 4 trous piégés actifs dans la pizzeria !', 2.0);
+        return;
+      }
+      const fwdX = -Math.sin(amaya.yaw);
+      const fwdZ = -Math.cos(amaya.yaw);
+      map.addHoleTrap(amaya.pos.x + fwdX * 1.8, amaya.pos.z + fwdZ * 1.8);
+      weaponCooldown = 2.0;
+      SoundEngine.playLocker();
+      showToast('⛏️ Trou piégé creusé ! Attire Sprint Rap ou un animatronique dessus !', 2.6);
+      return;
+    }
+
+    // Arme 0 : Pistolet à eau (portée 9m, 1 dégât, 4s stun) / Arme 1 : Scie (portée 4m, 2 dégâts, 4.5s stun)
+    const range = selectedWeapon === 0 ? 9.5 : 4.2;
+    const dmg = selectedWeapon === 0 ? 1 : 2;
+    const stun = selectedWeapon === 0 ? 4.0 : 4.5;
+    weaponCooldown = selectedWeapon === 0 ? 1.4 : 1.8;
+
+    const fwdX = -Math.sin(amaya.yaw);
+    const fwdZ = -Math.cos(amaya.yaw);
+    let hitTarget = null;
+    let bestDist = Infinity;
+
+    animManager.list.forEach((a) => {
+      if (a.defeated || a.state === 'waiting') return;
+      const dx = a.mesh.position.x - amaya.pos.x;
+      const dz = a.mesh.position.z - amaya.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > range) return;
+      const dot = (dx / (dist || 1)) * fwdX + (dz / (dist || 1)) * fwdZ;
+      if (dot > 0.72 && dist < bestDist && map.hasLineOfSight(amaya.pos.x, amaya.pos.z, a.mesh.position.x, a.mesh.position.z)) {
+        bestDist = dist;
+        hitTarget = a;
+      }
+    });
+
+    if (hitTarget) {
+      SoundEngine.playDossierPickup();
+      animManager.damageAnimatronic(hitTarget, dmg, stun, () => {
+        pendingVictoryTimer = 1.6;
+        showToast('🎉 SPRINT RAP EST VAINCU ! Les enfants sont libérés !', 4.0);
+      });
+      updateBossUI();
+      const weaponName = selectedWeapon === 0 ? '🔫 Jet d\'eau (court-circuit !)' : '🪚 Câbles tranchés à la scie !';
+      if (hitTarget.defeated) {
+        showToast(`${weaponName} — ${hitTarget.spec.shortName} est HORS SERVICE !`, 3.0);
+      } else {
+        showToast(`${weaponName} — ${hitTarget.spec.shortName} touché (${hitTarget.hp}/${hitTarget.maxHp} PV) !`, 2.6);
+      }
+    } else {
+      SoundEngine.playClick(false);
+      showToast(selectedWeapon === 0 ? '🔫 Jet d\'eau tiré (aucun animatronique dans la ligne de mire).' : '🪚 Coup de scie dans le vide — rapproche-toi !', 1.8);
+    }
+  }
+
+  weaponSlots.forEach((slot) => {
+    slot.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectWeapon(parseInt(slot.dataset.weapon, 10));
+    });
+  });
+  btnUseWeapon.addEventListener('click', (e) => {
+    e.stopPropagation();
+    useSelectedWeapon();
+  });
 
   function setMask(on) {
     if (on) {
@@ -671,6 +789,13 @@
     amaya.maskCooldown = 0;
     amaya.flashlightOn = true;
 
+    // Charger les dossiers / matériaux spécifiques à cette nuit !
+    currentMission = map.loadNightItems(night);
+    pendingVictoryTimer = 0;
+    weaponCooldown = 0;
+    selectedWeapon = 0;
+    selectWeapon(0);
+
     const savedIds = saveData ? saveData.collectedIds : [];
     collectedCount = 0;
     map.dossiers.forEach((d) => {
@@ -680,11 +805,11 @@
       if (isGot) collectedCount++;
     });
 
-    const ready = collectedCount >= 5;
-    map.exitTerminal.ledMat.color.setHex(ready ? 0x06d6a0 : 0xff2a4b);
-    map.exitTerminal.ledMat.emissive.setHex(ready ? 0x06d6a0 : 0xff2a4b);
+    bossHud.classList.toggle('hidden', night !== 7);
+    weaponBar.classList.toggle('hidden', night !== 7);
 
     animManager = AnimatronicManager.createAll(scene, map, night);
+    updateBossUI();
 
     const nightCfg = AnimatronicManager.getNightConfig(night);
     hudNight.textContent = `NUIT ${night} — ${nightCfg.label}`;
@@ -692,9 +817,11 @@
     updateObjectiveUI();
 
     if (saveData) {
-      showToast(`Sauvegarde chargée (${saveData.pointName}) — ${collectedCount}/5 dossiers !`, 4.0);
+      showToast(`Sauvegarde chargée (${saveData.pointName}) — ${collectedCount}/${currentMission.items.length} !`, 4.0);
+    } else if (night === 7) {
+      showToast('NUIT 7 FINALE : Sprint Rap est là ! Utilise Pistolet à eau [1], Scie [2] et Pelle [3] avec [R] !', 5.5);
     } else {
-      showToast(`NUIT ${night} (${nightCfg.label}) — Éblouis Shadowstrip à la lampe, cache-toi de Gravy !`, 4.8);
+      showToast(`NUIT ${night} : ${currentMission.subtitle} (${currentMission.items.length} à trouver) !`, 4.8);
     }
   }
 
@@ -765,12 +892,13 @@
     SoundEngine.setAmbienceVolume(0.02);
     if (document.pointerLockElement) document.exitPointerLock();
 
-    victoryTitle.textContent = `NUIT ${selectedNight} SURVÉCUE !`;
+    victoryTitle.textContent = `NUIT ${selectedNight} TERMINÉE !`;
     if (selectedNight < 7) {
-      victoryDesc.textContent = "Amaya a récupéré les 5 dossiers Top Secret ! Prête pour la nuit suivante ?";
+      const nextM = NightMissions.get(selectedNight + 1);
+      victoryDesc.textContent = `Mission réussie ! Prochaine étape (Nuit ${selectedNight + 1}) : ${nextM.subtitle}.`;
       btnNextNight.classList.remove('hidden');
     } else {
-      victoryDesc.textContent = "BRAVO ! Amaya a survécu aux 7 nuits de Seven Nights at Shadowstrip !";
+      victoryDesc.textContent = "BRAVO ! Amaya a vaincu Sprint Rap, détruit ses pièges et libéré les âmes des enfants !";
       btnNextNight.classList.add('hidden');
     }
     victoryScreen.classList.remove('hidden');
@@ -927,6 +1055,12 @@
     }
     if (e.code === 'KeyE' && !keys['KeyE']) {
       interactJustPressed = true;
+    }
+    if (selectedNight === 7 && gameState === 'playing') {
+      if (e.code === 'Digit1') selectWeapon(0);
+      if (e.code === 'Digit2') selectWeapon(1);
+      if (e.code === 'Digit3') selectWeapon(2);
+      if ((e.code === 'KeyR' || e.code === 'KeyQ') && !keys[e.code]) useSelectedWeapon();
     }
     keys[e.code] = true;
   });
@@ -1121,8 +1255,17 @@
 
     if (gameState === 'playing') {
       nightElapsed += dt;
+      if (weaponCooldown > 0) weaponCooldown = Math.max(0, weaponCooldown - dt);
+      if (pendingVictoryTimer > 0) {
+        pendingVictoryTimer -= dt;
+        if (pendingVictoryTimer <= 0) {
+          triggerVictory();
+          return;
+        }
+      }
 
-      const hourProgress = Math.min(5.9, collectedCount * 0.95 + nightElapsed / 65);
+      const totalItems = currentMission ? Math.max(1, currentMission.items.length) : 4;
+      const hourProgress = Math.min(5.9, (collectedCount / totalItems) * 5.0 + nightElapsed / 75);
       const hr = Math.floor(hourProgress);
       hudClock.textContent = hr === 0 ? '12:00 AM' : `${hr}:00 AM`;
 
@@ -1242,7 +1385,7 @@
           SoundEngine.playLocker();
         }
       } else if (!mapOpen && !camsOpen) {
-        // 1. Dossiers Top Secret
+        // 1. Dossiers / Matériaux de la nuit
         for (let i = 0; i < map.dossiers.length; i++) {
           const d = map.dossiers[i];
           if (d.collected) continue;
@@ -1257,10 +1400,10 @@
               SoundEngine.playDossierPickup();
               updateObjectiveUI();
               showDossierPopup(d.title, d.body);
-              if (collectedCount >= 5) {
-                map.exitTerminal.ledMat.color.setHex(0x06d6a0);
-                map.exitTerminal.ledMat.emissive.setHex(0x06d6a0);
-                showToast("5/5 DOSSIERS RÉCUPÉRÉS ! Retourne au Bureau d'Entrée !", 5.0);
+              // Fin de nuit automatique dès que tous les dossiers/matériaux de la nuit sont trouvés !
+              if (currentMission && !currentMission.isBossNight && collectedCount >= currentMission.items.length) {
+                pendingVictoryTimer = 2.6;
+                showToast(`✓ TOUS LES ${currentMission.itemLabel.toUpperCase()} TROUVÉS ! Fin de la Nuit ${selectedNight}...`, 3.5);
               }
             }
             break;
@@ -1309,18 +1452,13 @@
           }
         }
 
-        // 4. Sortie au Bureau d'Entrée
-        if (!promptShown) {
+        // 4. Terminal du Bureau (info mission)
+        if (!promptShown && currentMission && !currentMission.isBossNight) {
           const term = map.exitTerminal;
           if (Math.hypot(amaya.pos.x - term.position.x, amaya.pos.z - term.position.z) < 2.4) {
             promptShown = true;
             crosshair.classList.add('active');
-            if (collectedCount < 5) {
-              interactText.textContent = `Sortie verrouillée (${collectedCount}/5 dossiers Top Secret)`;
-            } else {
-              interactText.textContent = 'QUITTER LA PIZZERIA (Terminer la nuit)';
-              if (interactJustPressed) triggerVictory();
-            }
+            interactText.textContent = `Mission Nuit ${selectedNight} : ${collectedCount}/${currentMission.items.length} (${currentMission.subtitle})`;
           }
         }
       }
@@ -1338,7 +1476,16 @@
           amaya.wearingMask,
           amaya.isHiding,
           isMoving,
-          triggerJumpscare
+          triggerJumpscare,
+          (trappedAnim) => {
+            SoundEngine.playDossierPickup();
+            updateBossUI();
+            showToast(`⛏️ ${trappedAnim.spec.shortName} est tombé dans ton trou piégé (${trappedAnim.hp}/${trappedAnim.maxHp} PV) !`, 3.0);
+          },
+          () => {
+            pendingVictoryTimer = 1.8;
+            showToast('🎉 SPRINT RAP EST VAINCU ! Les enfants sont libérés !', 4.0);
+          }
         );
         const danger = Math.max(0, Math.min(1, 1 - (minDist - 2.0) / 9.5));
         dangerVignette.style.opacity = (danger * 0.85).toFixed(2);

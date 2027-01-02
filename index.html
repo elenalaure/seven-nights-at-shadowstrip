@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Seven Nights at Shadowstrip — V2 FNAF 3D</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <!-- Rendu 3D Three.js (vue 1ère personne d'Amaya OU caméra CCTV en direct) -->
@@ -68,6 +68,20 @@
       <div class="hud-clock" id="hud-clock">12:00 AM</div>
       <div class="hud-rec"><span class="rec-dot"></span> CAM-AMAYA</div>
       <div class="hud-save-indicator" id="hud-save-status">Pense aux points de sauvegarde [E]</div>
+    </div>
+
+    <!-- Barre de PV du Boss Sprint Rap (Nuit 7 uniquement) -->
+    <div id="boss-hud" class="hidden">
+      <div class="boss-name">⚠ SPRINT RAP (LE CHEF) — <span id="boss-hp-text">5/5 PV</span></div>
+      <div class="boss-bar-track"><div class="boss-bar-fill" id="boss-hp-bar"></div></div>
+    </div>
+
+    <!-- Barre d'armes & pièges utilisables (Nuit 7 uniquement) -->
+    <div id="weapon-bar" class="hidden">
+      <button class="weapon-slot active" data-weapon="0"><span>[1]</span> 🔫 Eau</button>
+      <button class="weapon-slot" data-weapon="1"><span>[2]</span> 🪚 Scie</button>
+      <button class="weapon-slot" data-weapon="2"><span>[3]</span> ⛏️ Trou</button>
+      <button id="btn-use-weapon" class="weapon-use-btn">⚔️ UTILISER [R / X]</button>
     </div>
 
     <div id="hud-bottom-left">
@@ -324,10 +338,11 @@
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/audio.js?v=5"></script>
-  <script src="js/textures.js?v=5"></script>
-  <script src="js/map.js?v=5"></script>
-  <script src="js/animatronics.js?v=10"></script>
-  <script src="js/game.js?v=11"></script>
+  <script src="js/audio.js?v=12"></script>
+  <script src="js/textures.js?v=12"></script>
+  <script src="js/missions.js?v=12"></script>
+  <script src="js/map.js?v=12"></script>
+  <script src="js/animatronics.js?v=12"></script>
+  <script src="js/game.js?v=12"></script>
 </body>
 </html>

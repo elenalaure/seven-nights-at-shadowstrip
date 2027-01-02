@@ -778,6 +778,93 @@ window.AnimatronicManager = (function () {
     return { root, parts: { leftLeg, rightLeg, leftArm, rightArm, headGroup, jaw } };
   }
 
+  // =========================================================================
+  // 5. SPRINT RAP — Le Chef (Robot Lapin vert-doré façon Springtrap — Nuit 7)
+  // =========================================================================
+  function buildSprintRap() {
+    const root = new THREE.Group();
+    const oliveMat = new THREE.MeshStandardMaterial({
+      map: makeSmoothRobotTexture('#747f42', '#3d4520', 'rgba(85, 22, 18, 0.25)', false),
+      roughness: 0.24,
+      metalness: 0.34
+    });
+    const bellyMat = new THREE.MeshStandardMaterial({
+      color: 0x9aa362,
+      roughness: 0.26,
+      metalness: 0.25
+    });
+
+    const pelvis = new THREE.Mesh(new THREE.SphereGeometry(0.33, 22, 16), oliveMat);
+    pelvis.scale.set(1.06, 0.65, 0.84); pelvis.position.y = 0.98; root.add(pelvis);
+
+    const rightLeg = new THREE.Group(); rightLeg.position.set(-0.22, 0.92, 0);
+    const rThigh = makeLimbShell(0.15, 0.125, 0.38, oliveMat); rThigh.position.y = -0.22; rightLeg.add(rThigh);
+    const rKnee = new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 12), endoChrome); rKnee.position.y = -0.44; rightLeg.add(rKnee);
+    const rEndoShin = makeDetailedEndoLimb(0.42, 0.052); rEndoShin.position.y = -0.66; rightLeg.add(rEndoShin);
+    const rFoot = makeDetailedEndoFoot(); rFoot.position.y = -0.92; rightLeg.add(rFoot);
+    root.add(rightLeg);
+
+    const leftLeg = new THREE.Group(); leftLeg.position.set(0.22, 0.92, 0);
+    const lThigh = makeLimbShell(0.15, 0.125, 0.38, oliveMat); lThigh.position.y = -0.22; leftLeg.add(lThigh);
+    const lKnee = new THREE.Mesh(new THREE.SphereGeometry(0.098, 16, 12), endoChrome); lKnee.position.y = -0.44; leftLeg.add(lKnee);
+    const lShin = makeLimbShell(0.125, 0.108, 0.36, oliveMat); lShin.position.y = -0.66; leftLeg.add(lShin);
+    const lFoot = makeDetailedFoot(oliveMat, true); lFoot.position.y = -0.92; leftLeg.add(lFoot);
+    root.add(leftLeg);
+
+    const spine = makeDetailedEndoLimb(0.36, 0.072); spine.position.y = 1.15; root.add(spine);
+    const torso = makeSculptedTorso(oliveMat, 1.02, 0.84); torso.position.y = 1.54; root.add(torso);
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.29, 22, 16), bellyMat);
+    belly.scale.set(0.92, 1.18, 0.52); belly.position.set(0, 1.48, 0.22); root.add(belly);
+    // Bouton noir de Springtrap sur la poitrine + câbles
+    const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 14), blackGlossMat);
+    btn.rotation.x = Math.PI / 2; btn.position.set(0, 1.72, 0.36); root.add(btn);
+    addCurvedWires(root, 0.22, 1.38, 0.24, 0.9);
+
+    const neck = makeDetailedEndoLimb(0.22, 0.07); neck.position.y = 2.04; root.add(neck);
+
+    const rightArm = new THREE.Group(); rightArm.position.set(-0.5, 1.86, 0);
+    rightArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), oliveMat));
+    const rUpper = makeLimbShell(0.115, 0.1, 0.3, oliveMat); rUpper.position.y = -0.22; rightArm.add(rUpper);
+    const rEndoFore = makeDetailedEndoLimb(0.3, 0.05); rEndoFore.position.y = -0.54; rightArm.add(rEndoFore);
+    const rHand = makeDetailedHand(oliveMat, true, false); rHand.position.y = -0.78; rightArm.add(rHand);
+    root.add(rightArm);
+
+    const leftArm = new THREE.Group(); leftArm.position.set(0.5, 1.86, 0);
+    leftArm.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), oliveMat));
+    const lUpper = makeLimbShell(0.115, 0.1, 0.3, oliveMat); lUpper.position.y = -0.22; leftArm.add(lUpper);
+    const lFore = makeLimbShell(0.11, 0.095, 0.3, oliveMat); lFore.position.y = -0.54; leftArm.add(lFore);
+    const lHand = makeDetailedHand(oliveMat, true, false); lHand.position.y = -0.78; leftArm.add(lHand);
+    root.add(leftArm);
+
+    const headGroup = new THREE.Group(); headGroup.position.set(0, 2.26, 0);
+    headGroup.add(makeFNAFHeadMask(oliveMat, null, true));
+
+    // Longues oreilles robotiques de lapin (gauche complète, droite cassée à mi-hauteur + fils)
+    const lEar1 = makeLimbShell(0.085, 0.075, 0.32, oliveMat); lEar1.position.set(0.16, 0.56, 0); headGroup.add(lEar1);
+    const lEarJoint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), endoChrome); lEarJoint.position.set(0.16, 0.74, 0); headGroup.add(lEarJoint);
+    const lEar2 = makeLimbShell(0.075, 0.065, 0.28, oliveMat); lEar2.position.set(0.19, 0.9, 0.04); lEar2.rotation.x = 0.28; headGroup.add(lEar2);
+
+    const rEar1 = makeLimbShell(0.085, 0.075, 0.24, oliveMat); rEar1.position.set(-0.16, 0.52, 0); rEar1.rotation.z = 0.18; headGroup.add(rEar1);
+    addCurvedWires(headGroup, -0.18, 0.64, 0.02, 0.95);
+
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 14), bellyMat);
+    muzzle.scale.set(1.35, 0.72, 0.95); muzzle.position.set(0, -0.01, 0.28); headGroup.add(muzzle);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 12), blackGlossMat);
+    nose.scale.set(1.25, 0.8, 0.85); nose.position.set(0, 0.06, 0.38); headGroup.add(nose);
+
+    const jaw = addDoubleJaw(headGroup, oliveMat, true);
+
+    [-0.135, 0.135].forEach((ex) => {
+      const eye = makeFNAFEye('#d8ff66', '#1c2410', true, true);
+      eye.position.set(ex, 0.15, 0.25); headGroup.add(eye);
+    });
+    const eyeLight = new THREE.PointLight(0xb8ff33, 1.05, 5.2);
+    eyeLight.position.set(0, 0.16, 0.55); headGroup.add(eyeLight);
+
+    root.add(headGroup);
+    return { root, parts: { leftLeg, rightLeg, leftArm, rightArm, headGroup, jaw } };
+  }
+
   function findNextWaypoint(waypoints, startIdx, goalIdx) {
     if (startIdx === goalIdx) return goalIdx;
     const queue = [[startIdx]];
@@ -883,9 +970,28 @@ window.AnimatronicManager = (function () {
       }
     ];
 
+    // NUIT 7 : Sprint Rap (le Chef) rejoint la chasse !
+    if (night === 7) {
+      specs.push({
+        id: 'sprintrap',
+        name: 'Sprint Rap (le Chef)',
+        shortName: 'Sprint Rap',
+        builder: buildSprintRap,
+        startWp: 5,
+        patrolWps: [5, 2, 0, 4, 3, 6, 9, 11],
+        baseSpeed: 2.9 * diff.speedScale,
+        chaseSpeed: 4.55 * diff.speedScale,
+        activationDelay: 2.0,
+        stunnedByFlashlight: false,
+        soundRadiusBonus: 8,
+        maskResistant: false,
+        isBoss: true
+      });
+    }
+
     const list = specs.map((spec) => {
       const built = spec.builder();
-      built.root.scale.setScalar(1.08);
+      built.root.scale.setScalar(spec.isBoss ? 1.16 : 1.08);
       built.root.traverse((obj) => {
         if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; }
       });
@@ -903,12 +1009,33 @@ window.AnimatronicManager = (function () {
         waitTimer: spec.activationDelay,
         fooledTimer: 0,
         stunTimer: 0,
+        hurtTimer: 0,
+        hp: spec.isBoss ? 5 : 3,
+        maxHp: spec.isBoss ? 5 : 3,
+        defeated: false,
         chaseMemory: 0,
         stepTimer: 0,
         saxTimer: 4 + Math.random() * 5,
         animPhase: Math.random() * 10
       };
     });
+
+    function damageAnimatronic(a, amount, stunSec, onBossDefeated) {
+      if (a.defeated) return false;
+      a.hp = Math.max(0, a.hp - amount);
+      a.hurtTimer = stunSec || 4.0;
+      a.state = 'patrol';
+      if (a.hp <= 0) {
+        a.defeated = true;
+        // L'animatronique s'effondre au sol hors service !
+        a.mesh.rotation.x = -Math.PI / 2.1;
+        a.mesh.position.y = 0.35;
+        if (a.spec.isBoss && onBossDefeated) {
+          onBossDefeated();
+        }
+      }
+      return true;
+    }
 
     function alertSound(x, z, radius) {
       const goalWp = nearestWaypoint(map.waypoints, x, z);
@@ -922,17 +1049,42 @@ window.AnimatronicManager = (function () {
       });
     }
 
-    function update(dt, playerPos, playerForward, flashlightOn, wearingMask, isHiding, playerMoving, onCatch) {
+    function update(dt, playerPos, playerForward, flashlightOn, wearingMask, isHiding, playerMoving, onCatch, onTrapHit, onBossDefeated) {
       let minDist = Infinity;
 
       for (let i = 0; i < list.length; i++) {
         const a = list[i];
+        if (a.defeated) continue;
         const pos = a.mesh.position;
 
         if (a.state === 'waiting') {
           a.waitTimer -= dt;
           if (a.waitTimer <= 0) a.state = 'patrol';
           continue;
+        }
+
+        // Animatronique blessé / court-circuité / piégé dans un trou
+        if (a.hurtTimer > 0) {
+          a.hurtTimer -= dt;
+          a.parts.headGroup.rotation.z = Math.sin(a.hurtTimer * 40) * 0.35;
+          a.parts.leftArm.rotation.x = -0.8 + Math.sin(a.hurtTimer * 30) * 0.4;
+          a.parts.rightArm.rotation.x = -0.8 - Math.sin(a.hurtTimer * 30) * 0.4;
+          continue;
+        }
+
+        // Vérifier si l'animatronique marche dans un trou piégé (Pelle Nuit 7 !)
+        if (map.traps && map.traps.length > 0) {
+          for (let t = 0; t < map.traps.length; t++) {
+            const tr = map.traps[t];
+            if (tr.triggered) continue;
+            if (Math.hypot(pos.x - tr.x, pos.z - tr.z) < 1.15) {
+              tr.triggered = true;
+              damageAnimatronic(a, 2, 5.5, onBossDefeated);
+              if (onTrapHit) onTrapHit(a);
+              break;
+            }
+          }
+          if (a.defeated || a.hurtTimer > 0) continue;
         }
 
         const dxP = playerPos.x - pos.x;
@@ -1069,7 +1221,7 @@ window.AnimatronicManager = (function () {
       list.forEach((a) => scene.remove(a.mesh));
     }
 
-    return { list, diff, alertSound, update, dispose };
+    return { list, diff, alertSound, damageAnimatronic, update, dispose };
   }
 
   function createTitleShowcase(scene) {

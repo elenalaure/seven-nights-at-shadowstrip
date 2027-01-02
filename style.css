@@ -1090,3 +1090,83 @@ html, body {
   #radar-canvas { width: 86vw; height: auto; }
   .cctv-btn { min-width: 78px; padding: 7px 8px; font-size: 11px; }
 }
+
+
+/* === NUIT 7 : BOSS SPRINT RAP & BARRE D'ARMES === */
+#boss-hud {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  max-width: 82vw;
+  background: rgba(14, 6, 8, 0.88);
+  border: 2px solid #b8ff33;
+  padding: 8px 14px;
+  text-align: center;
+  box-shadow: 0 0 22px rgba(184, 255, 51, 0.25);
+}
+
+.boss-name {
+  font-size: 12px;
+  font-weight: bold;
+  color: #d8ff66;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.boss-bar-track {
+  height: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.boss-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ff2a4b, #b8ff33);
+  transition: width 0.2s ease;
+}
+
+#weapon-bar {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  pointer-events: auto;
+  z-index: 27;
+}
+
+.weapon-slot {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 10px 14px;
+  background: rgba(10, 14, 20, 0.86);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  color: #e2e8f0;
+  cursor: pointer;
+}
+
+.weapon-slot span { color: #ffd166; }
+
+.weapon-slot.active {
+  border-color: #06d6a0;
+  background: rgba(6, 56, 44, 0.9);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(6, 214, 160, 0.4);
+}
+
+.weapon-use-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: bold;
+  padding: 10px 16px;
+  background: #ef476f;
+  border: 2px solid #ff99ac;
+  color: #fff;
+  cursor: pointer;
+}

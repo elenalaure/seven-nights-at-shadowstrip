@@ -8,6 +8,11 @@ window.PizzeriaMap = (function () {
     const colliders = [];
     const walls2D = [];
     const dossiers = [];
+    const dossierGroup = new THREE.Group();
+    scene.add(dossierGroup);
+    const trapGroup = new THREE.Group();
+    scene.add(trapGroup);
+    const traps = [];
     const savePoints = [];
     const lockers = [];
     const flickeringLights = [];
@@ -257,69 +262,105 @@ window.PizzeriaMap = (function () {
       scene.add(pMesh);
     });
 
-    // === 5 DOSSIERS TOP SECRET ===
+    // === DOSSIERS / MATÉRIAUX DYNAMIQUES SELON LA NUIT ===
     const folderTex = TextureFactory.createTopSecretFolder();
     const folderMat = new THREE.MeshStandardMaterial({ map: folderTex, roughness: 0.65 });
+    const waterGunMat = new THREE.MeshStandardMaterial({ color: 0x00b4d8, roughness: 0.25, metalness: 0.2 });
+    const orangeAccent = new THREE.MeshStandardMaterial({ color: 0xff6b00, roughness: 0.3 });
+    const sawBladeMat = new THREE.MeshStandardMaterial({ color: 0xd8e0ea, roughness: 0.2, metalness: 0.92 });
+    const handleWoodMat = new THREE.MeshStandardMaterial({ color: 0x8d5524, roughness: 0.6 });
 
-    const dossierSpecs = [
-      {
-        id: 'dossier-1',
-        title: 'Fiche #01 — Shadowstrip le Chasseur',
-        body: "Shadowstrip rôde dans la grande salle. Vérifie les caméras [V] ou cache-toi dans un casier [E] quand il approche !",
-        x: -4.6, y: 0.94, z: -5.2
-      },
-      {
-        id: 'dossier-2',
-        title: 'Fiche #02 — Jazzy le Musicien',
-        body: "Jazzy joue encore de son saxophone doré sur scène et dans le backstage. Écoute bien ses notes !",
-        x: -7.5, y: 0.85, z: -15.5, pedestal: true
-      },
-      {
-        id: 'dossier-3',
-        title: 'Fiche #03 — Buddy le Bon Chien',
-        body: "Buddy patrouille autour de la salle d'arcade. Tu peux le repérer facilement sur CAM 03.",
-        x: -17.4, y: 0.85, z: 9.8, pedestal: true
-      },
-      {
-        id: 'dossier-4',
-        title: 'Fiche #04 — Gravy le Cochon',
-        body: "Gravy surveille sa cuisine avec son couteau. Regarde CAM 04 avant d'entrer !",
-        x: 18.2, y: 0.98, z: -1.5
-      },
-      {
-        id: 'dossier-5',
-        title: 'Fiche #05 — Ordre de Fermeture (TOP SECRET)',
-        body: "Toutes les preuves sont réunies ! Amaya, retourne au Bureau d'Entrée pour t'échapper.",
-        x: -18.0, y: 0.85, z: -16.0, pedestal: true
-      }
-    ];
+    // Caisses supports permanentes aux emplacements clés
+    [[-7.5, -15.5], [-17.4, 9.8], [-18.0, -16.0]].forEach(([cx, cz]) => {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.82, 0.95), woodMat);
+      crate.position.set(cx, 0.41, cz);
+      scene.add(crate);
+      addBoxCollider(cx, cz, 1.0, 1.0);
+    });
 
-    dossierSpecs.forEach((spec) => {
-      if (spec.pedestal) {
-        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.82, 0.95), woodMat);
-        crate.position.set(spec.x, 0.41, spec.z);
-        scene.add(crate);
-        addBoxCollider(spec.x, spec.z, 1.0, 1.0);
-      }
+    function buildPickupMesh(kind) {
       const grp = new THREE.Group();
-      grp.position.set(spec.x, spec.y, spec.z);
-      const folder = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.36), folderMat);
-      folder.rotation.y = 0.3;
-      grp.add(folder);
-      const glowLight = new THREE.PointLight(0xffd166, 1.05, 4.8);
+      if (kind === 'watergun') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.12), waterGunMat);
+        grp.add(body);
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.28, 12), orangeAccent);
+        tank.rotation.z = Math.PI / 2;
+        tank.position.set(0.02, 0.11, 0);
+        grp.add(tank);
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.09), orangeAccent);
+        grip.position.set(-0.12, -0.1, 0);
+        grp.add(grip);
+      } else if (kind === 'saw') {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.02, 0.14), sawBladeMat);
+        grp.add(blade);
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 0.18), orangeAccent);
+        grip.position.set(-0.3, 0, 0);
+        grp.add(grip);
+      } else if (kind === 'shovel') {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.72, 10), handleWoodMat);
+        shaft.rotation.z = Math.PI / 2;
+        grp.add(shaft);
+        const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.2), sawBladeMat);
+        scoop.position.set(0.42, 0, 0);
+        grp.add(scoop);
+      } else {
+        const folder = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.36), folderMat);
+        folder.rotation.y = 0.3;
+        grp.add(folder);
+      }
+      const glowColor = kind === 'watergun' ? 0x00b4d8 : kind === 'saw' ? 0xff4d6d : kind === 'shovel' ? 0x06d6a0 : 0xffd166;
+      const glowLight = new THREE.PointLight(glowColor, 1.15, 5.0);
       glowLight.position.y = 0.45;
       grp.add(glowLight);
-      scene.add(grp);
+      return grp;
+    }
 
-      dossiers.push({
-        id: spec.id,
-        title: spec.title,
-        body: spec.body,
-        position: new THREE.Vector3(spec.x, spec.y, spec.z),
-        mesh: grp,
-        collected: false
+    function loadNightItems(night) {
+      // Nettoyer anciens objets et pièges
+      while (dossierGroup.children.length > 0) dossierGroup.remove(dossierGroup.children[0]);
+      dossiers.length = 0;
+      while (trapGroup.children.length > 0) trapGroup.remove(trapGroup.children[0]);
+      traps.length = 0;
+
+      const mission = NightMissions.get(night);
+      mission.items.forEach((spec) => {
+        const grp = buildPickupMesh(spec.kind);
+        grp.position.set(spec.x, spec.y, spec.z);
+        dossierGroup.add(grp);
+        dossiers.push({
+          id: spec.id,
+          kind: spec.kind,
+          title: spec.title,
+          body: spec.body,
+          position: new THREE.Vector3(spec.x, spec.y, spec.z),
+          mesh: grp,
+          collected: false
+        });
       });
-    });
+      return mission;
+    }
+
+    // Creuser un trou piégé 3D dans le sol (Nuit 7 avec la pelle !)
+    function addHoleTrap(x, z) {
+      const grp = new THREE.Group();
+      grp.position.set(x, 0.02, z);
+      const hole = new THREE.Mesh(
+        new THREE.CircleGeometry(0.95, 22),
+        new THREE.MeshBasicMaterial({ color: 0x050406 })
+      );
+      hole.rotation.x = -Math.PI / 2;
+      grp.add(hole);
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.98, 0.09, 8, 22),
+        new THREE.MeshStandardMaterial({ color: 0x4f3824, roughness: 0.9 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      grp.add(rim);
+      trapGroup.add(grp);
+      const trap = { x, z, mesh: grp, triggered: false };
+      traps.push(trap);
+      return trap;
+    }
 
     // === 4 POINTS DE SAUVEGARDE ===
     const saveTex = TextureFactory.createSaveScreen();
@@ -593,6 +634,9 @@ window.PizzeriaMap = (function () {
       colliders,
       walls2D,
       dossiers,
+      traps,
+      loadNightItems,
+      addHoleTrap,
       savePoints,
       lockers,
       securityCameras,
